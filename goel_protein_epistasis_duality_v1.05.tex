@@ -1,0 +1,974 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype}
+\usepackage{amsmath,amssymb,amsthm,booktabs,tabularx,array,graphicx,placeins,enumitem,needspace,afterpage}
+\usepackage[margin=1in]{geometry}
+\setlist{topsep=3pt,itemsep=2pt,parsep=0pt,leftmargin=1.8em}
+\usepackage{xurl}
+\usepackage[colorlinks=true,urlcolor=blue,linkcolor=black,citecolor=black]{hyperref}
+
+\hypersetup{
+  pdftitle={Real Proteins Defy Every Single-Score Curve, and Foundation Models Flatten Three-Way Interactions},
+  pdfauthor={Dave Goel}
+}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem*{theorem1binner}{Theorem 1B}
+\makeatletter
+\newenvironment{theorem1b}[1][]{%
+  \begin{theorem1binner}[#1]%
+  \def\@currentlabel{1B}%
+}{\end{theorem1binner}}
+\makeatother
+\newtheorem{proposition}{Proposition}[section]
+\newtheorem{lemma}{Lemma}[section]
+\newtheorem{corollary}{Corollary}[section]
+\newtheoremstyle{breakthm}%
+  {10pt}{8pt}{\itshape}{}{\bfseries}{.}{\newline}{}
+\theoremstyle{breakthm}
+\newtheorem{openquestion}{Open Question}[section]
+\newtheorem{conjecture}[openquestion]{Conjecture}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}[section]
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}[section]
+
+\numberwithin{equation}{section}
+\allowdisplaybreaks
+\raggedbottom
+\emergencystretch=1.5em
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\E}{\mathcal{E}}
+\newcommand{\Odd}{\mathcal{O}}
+\newcommand{\Gnd}{\mathcal{G}_{\mathrm{nd}}}
+\newcommand{\Gsi}{\mathcal{G}_{\mathrm{si}}}
+\newcommand{\Hle}[1]{\mathcal{H}_{\le #1}}
+\newcommand{\Prob}{\mathbb{P}}
+
+\title[Real Proteins Defy Every Single-Score Curve]{Real Proteins Defy Every Single-Score Curve,\\and Foundation Models Flatten Three-Way Interactions}
+\author{Dave Goel}
+\dedicatory{\normalfont\footnotesize First version: December 14, 2026. This version: December 14, 2026.}
+\subjclass[2020]{Primary 92D10, 92D15, 62G10; Secondary 90C05, 90C47, 05C70}
+\keywords{global epistasis, higher-order epistasis, minimax duality, Scott cancellation, parity bottleneck matching, deep mutational scanning, protein foundation models}
+
+\begin{document}
+
+\begin{abstract}
+We prove an exact weighted-minimax duality theorem determining when any finite mutational dataset, with arbitrary missing variants and positive uncertainties, cannot be represented as any order-$\le k$ scalar latent function composed with any non-decreasing link. The smallest normalized worst-case residual equals the largest bottleneck separation of an order-$k$ balanced cycle and is attained by a sparse positive-integer-weighted certificate computable via linear programming and bipartite matching. On four experimental atlases, matched controls yield zero false positives, while real data certify $4{,}839$ nominal-Poisson three-way GB1 cubes ($Z \ge 6.90$), a coupled-swap cycle ($Z=43.00$), held-out replicate validation in $3/4$ assays ($Z=9.26$--$16.14$), long-range 3D contact enrichment in sign-epistasis-free GB1 pairs (adjusted odds ratio $4.25$), and $261/523$ folding matrices across $184$ domains. Three protein models (ProteinMPNN, ESM-2~650M/3B) flatten $99.5\%$--$100\%$ of the top $200$ cubes ($0/200$ preserved; $0/37$ disjoint, $p=2.60\times 10^{-4}$), and all nine scalar heads of ProteinMPNN, Boltz-2, and Evo~2~7B flatten the top $33.75\sigma$ GB1 triad.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and Scientific Context}\label{sec:intro}
+
+\subsection{Global and Specific Epistasis}
+
+Mutational fitness measurements in protein libraries rarely behave additively across sequence positions. Four large public datasets cover the main experimental designs: the four-site IgG-Fc binding dataset of Streptococcal Protein~G~B1~\cite{Wu16}, the GB1 double-mutant scan~\cite{Ols14}, three-replicate folding and binding double-deep PCA (\texttt{ddPCA}) assays of GRB2-SH3 and PSD95-PDZ3~\cite{Fau22}, and mega-scale folding-$\Delta G$ assays across natural protein domains~\cite{Tsu23}.
+
+\begin{figure}[t!]
+  \centering
+  \includegraphics[width=\textwidth]{fig1_prior_vs_this_paper.pdf}
+  \caption{Rejection margins on four mutational datasets. \textbf{(a)}~Prior rank-order tests cover $2\times 2$ sign epistasis (pale green); four other settings remain open (hatched gray). \textbf{(b)}~Theorems~\ref{thm:duality}--\ref{thm:stats} keep the $2\times 2$ baseline and certify margins past the $Z \approx 6.9$ Bonferroni reference line across all four settings, while matched null controls remain at or below $Z = 3.425$ (white-filled red diamonds, zero false positives).}
+  \label{fig:prior-vs-this-paper}
+\end{figure}
+
+Non-additivity in assay readouts can arise from direct couplings between mutated sites (specific epistasis) or from an unknown monotone curve acting on an additive trait $\phi(x)$ (global epistasis),
+\[
+  y(x) = g\big(\phi(x)\big)
+\]
+\cite{Sai17,Das18,Otw18,Tar22,Fau24}. Many mutational libraries fit well to an additive-plus-pairwise latent score passed through a sigmoid, power law, or I-spline~\cite{Par24,Fau24}. In multi-peak proteins, enzymes, GRB2-SH3, and GFP orthologs~\cite{Poe16,Poe19,Bud23,Dup24,Set25}, however, sizable three-way and higher-order residuals survive smooth power transforms and biophysical link fits.
+
+Parametric, I-spline, and neural links fit $g$ inside a chosen function family by $\ell_2$ or likelihood loss~\cite{Otw18,Zho20,Tar22,Bro23}, leaving open whether higher-order residuals are real or artifacts of the link family. Combinatorial and rank tests avoid choosing $g$: polyhedral circuits~\cite{Bee07}, rank-order interaction tests~\cite{Cro17,Cro20,Wei13}, and background single-site rank statistics~\cite{Car25}. Tools from $\ell_\infty$ isotonic regression~\cite{Ubh74,Sto13}, intersection-union testing~\cite{Ber82}, and Boolean threshold-degree theory~\cite{Asp94} also play a role below.
+
+\subsection{Contributions Beyond Prior Work}
+
+Building on Scott's finite additive conjoint measurement theorem~\cite{Sco64,Kra59,Fis70,Kra71,Wak91} and the Dyck-word parity criterion of Crona et al.~\cite[Theorem~3]{Cro17}, we establish four main results and test them across four mutational atlases and five foundation models (Figure~\ref{fig:prior-vs-this-paper} and Table~\ref{tab:overview}):
+\begin{enumerate}
+  \item \emph{Weighted-minimax duality and integer certificates (Theorem~\ref{thm:duality}):} Let $\mathcal{V} \subseteq \R^\Omega$ be any subspace containing constants, such as $\Hle{k}(\Omega)$ on an arbitrary observed subset $\Omega \subseteq \prod_{i=1}^L \mathcal{A}_i$. The error-weighted $\ell_\infty$ residual over $\Gnd$ equals the infimum over $\Gsi$ and is attained by a positive-integer-weighted balanced cycle supported on at most $\dim\mathcal{V}$ edges.
+  \item \emph{Interval-order LP collapse and FIFO extraction (Theorem~\ref{thm:lp}):} Sorting endpoints in $O(|\Omega|\log|\Omega|)$ time reduces the $O(|\Omega|^2)$ ordering inequalities to at most $3|\Omega|-1$ linear constraints. From any dual solution, FIFO matching extracts a rational balanced cycle in $O(|\Omega|)$ steps; on GB1, this finds the coupled-swap cycle $\mathcal{C}_2^*$ that subcube scans miss.
+  \item \emph{Parity bottleneck matching and ties on $\{0,1\}^{k+1}$ (Theorem~\ref{thm:parity}):} Bipartite bottleneck matching extends the qualitative parity test of Crona et al.~\cite{Cro17} to exact $\ell_\infty$ distortion and heterogeneous uncertainties $\sigma_x > 0$. It also yields a sharp necessary-and-sufficient tie law given by strict rankwise quantile dominance.
+  \item \emph{Hierarchy, detection rate, and calibration bounds (Theorems~\ref{thm:hierarchy}--\ref{thm:fm}):} Single-site rank concordance is strictly weaker than sign-epistasis-free double cancellation and $B_2$ cross-pair cycles. Fixed cycles admit exact finite-sample Gaussian composite-null validity with minimax separation $\Delta^* \asymp_k \sigma\sqrt{\log(M+1)}$, and fixed predictors obey a monotone-calibration lower bound.
+\end{enumerate}
+
+\begin{table}[t]
+\centering
+\caption{Capabilities of prior global-epistasis methods versus the exact duality framework developed here.}
+\label{tab:overview}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}p{3.1cm} >{\raggedright\arraybackslash}p{3.5cm} >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Method class} & \textbf{Prior parametric / neural links}~\cite{Otw18,Tar22,Fau24} & \textbf{Prior nonparametric rank tests}~\cite{Cro17,Car25} & \textbf{This paper (Theorems~\ref{thm:duality}--\ref{thm:fm})} \\
+\midrule
+Link-function scope & Restricted family (sigmoid, I-spline, NN) & All monotone links (qualitative / $m=1$) & \textbf{All} $g \in \Gnd$ and $\inf_{g \in \Gsi}$ (exact $\ell_\infty$ minimax) \\
+Missing data \& arbitrary ties & Handled via $\ell_2$ / MLE fit & Distinct values on full cubes~\cite{Cro17}; $m=1$~\cite{Car25} & Arbitrary incomplete $\Omega \subseteq \mathcal{A}^L$ and exact tie IFF law \\
+Heterogeneous $\sigma_x > 0$ & Weighted likelihood & No exact $\sigma$-weighted minimax duality & Exact bipartite bottleneck matching \& $Z_{\mathrm{Scott}}$ \\
+Sign-epistasis-free $3\times 3$ & Vulnerable to link shape & Blind under single-site concordance & Certified ($261/523$ matrices; Olson 3D $\mathrm{OR}=5.16$) \\
+Order-$2$ global cycles & Parametric residuals only & Axis-aligned cubes only (no $O(|\Omega|)$ dual) & $\le 3|\Omega|-1$ LP + $O(|\Omega|)$ FIFO ($\mathcal{C}_2^*$, $Z=43.0$) \\
+Foundation-model audit & Correlation / RMSE only & No calibration impossibility theorem & Theorem~\ref{thm:fm} bound ($0/200$ for $3$ models; $9/9$ heads on Cube~\#1A) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Mathematical Foundations and Exact Duality Theory}\label{sec:theory}
+
+\subsection{Setup and Generalized Scott Cycles}
+
+Consider a finite product sequence space $\mathcal{X} := \prod_{i=1}^L \mathcal{A}_i$ of length $L \ge 2$ with site alphabets $\mathcal{A}_i$ of size $q_i := |\mathcal{A}_i| \ge 2$, and take an arbitrary finite non-empty observed subset $\Omega \subseteq \mathcal{X}$ ($n := |\Omega| \ge 2$) without requiring completeness or balance. Each genotype $x \in \Omega$ carries an observed phenotype $y(x)$ and a strictly positive uncertainty weight $\sigma_x > 0$ (where $\sigma \equiv \mathbf{1}$ recovers unweighted $\ell_\infty$ distortion).
+
+Given any linear subspace $\mathcal{V} \subseteq \R^\Omega$ of dimension $d := \dim\mathcal{V} \ge 1$ containing the constant vector $\mathbf{1}$, our principal choice is the \emph{order-$\le k$ scalar latent subspace} ($k \in \{0, 1, \dots, L\}$),
+\[
+  \Hle{k}(\Omega) \;:=\; \left\{ \phi \in \R^\Omega \;:\; \phi(x) = \sum_{\substack{S \subseteq \{1,\dots,L\} \\ |S| \le k}} f_S(x_S) \quad \forall x \in \Omega \right\}, \qquad d_k := \dim\Hle{k}(\Omega) \ge 1,
+\]
+where $x_S := (x_i)_{i \in S} \in \mathcal{A}_S := \prod_{i \in S} \mathcal{A}_i$. Its orthogonal complement is the \emph{order-$k$ balanced signed-measure space}:
+\[
+  \Hle{k}(\Omega)^\perp \;=\; \left\{ c \in \R^\Omega \;:\; \sum_{\substack{x \in \Omega \\ x_S = a}} c_x = 0 \quad \forall\, S \subseteq \{1,\dots,L\}\text{ with }|S|\le k,\;\; \forall\, a \in \mathcal{A}_S \right\}.
+\]
+Let $\Gnd := \{g: \R \to \R \text{ non-decreasing}\}$ and $\Gsi := \{g: \R \to \R \text{ strictly increasing}\}$.
+
+\begin{definition}[$\mathcal{V}$-Balanced / Order-$k$ Balanced Cycle]\label{def:cycle}
+A \emph{$\mathcal{V}$-balanced cycle} on $\Omega$ (called an \emph{order-$k$ balanced cycle} when $\mathcal{V} = \Hle{k}(\Omega)$) is a finite weighted set of ordered pairs $\mathcal{C} = \{(u_r, v_r, w_r)\}_{r=1}^m$ with $m \ge 1$, $u_r, v_r \in \Omega$, and $w_r > 0$ such that $\sum_{r=1}^m w_r(\mathbf{e}_{v_r} - \mathbf{e}_{u_r}) \in \mathcal{V}^\perp$. If $\min_r \frac{y(v_r)-y(u_r)}{\sigma_{v_r}+\sigma_{u_r}} > 0$, then taking the inner product with $y$ gives $\sum_r w_r(y(v_r)-y(u_r)) > 0$, so the signed measure $\sum_r w_r(\mathbf{e}_{v_r}-\mathbf{e}_{u_r})$ cannot vanish.
+\end{definition}
+
+\subsection{\texorpdfstring{Theorem~\ref{thm:duality}: Exact Weighted-Minimax Duality and $d$-Sparse Integer Certificates}{Theorem 1: Exact Weighted-Minimax Duality and d-Sparse Integer Certificates}}
+
+\begin{theorem}[Exact Weighted-Minimax Duality]\label{thm:duality}
+Let $\mathcal{V} \subseteq \R^\Omega$ be a linear subspace with $\mathbf{1} \in \mathcal{V}$ and $d := \dim\mathcal{V} \ge 1$ (in particular $\mathcal{V} = \Hle{k}(\Omega)$ with $d = d_k$). For any $y \in \R^\Omega$ and $\sigma \in \R_{>0}^\Omega$, set
+\[
+  \lambda_{\mathcal{V}}^*(y, \sigma) \;:=\; \min_{\substack{g \in \Gnd \\ \phi \in \mathcal{V}}} \max_{x \in \Omega} \frac{|y(x) - g(\phi(x))|}{\sigma_x}.
+\]
+\begin{enumerate}
+  \item \emph{(Exact Minimax Duality and Strict-Monotonicity Infimum)}
+  \begin{equation}\label{eq:duality}
+    \lambda_{\mathcal{V}}^*(y, \sigma) \;=\; \inf_{\substack{g \in \Gsi \\ \phi \in \mathcal{V}}} \max_{x \in \Omega} \frac{|y(x) - g(\phi(x))|}{\sigma_x} \;=\; \max\!\left(0,\; \max_{\mathcal{C} = \{(u_r, v_r, w_r)\}_{r=1}^m\;\mathcal{V}\text{-balanced}} \min_{1 \le r \le m} \frac{y(v_r) - y(u_r)}{\sigma_{v_r} + \sigma_{u_r}}\right).
+  \end{equation}
+  Both the minimum over $(g \in \Gnd, \phi \in \mathcal{V})$ and the right-hand maximum over $\mathcal{V}$-balanced cycles are attained.
+  \item \emph{(Exact Integer-Weighted $d$-Sparsity)} Suppose $\mathcal{V}$ admits a rational basis (as every $\Hle{k}(\Omega)$ does) and $\lambda_{\mathcal{V}}^*(y, \sigma) > 0$. Then the right-hand maximum in~\eqref{eq:duality} is attained by a $\mathcal{V}$-balanced cycle $\mathcal{C}^* = \{(u_r, v_r, n_r)\}_{r=1}^m$ with integer weights $n_r \in \Z_{>0}$ and support size $m \le d$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For $\lambda \ge 0$, define the directed edge set
+\[
+  E_\lambda := \left\{(u,v) \in \Omega^2 : \frac{y(v)-y(u)}{\sigma_v+\sigma_u} > \lambda\right\} = \{(u,v) : y(u)+\lambda\sigma_u < y(v)-\lambda\sigma_v\}.
+\]
+Every edge $(u,v) \in E_\lambda$ has $y(v) > y(u)$ and hence $u \neq v$.
+
+We claim that a pair $(g \in \Gnd, \phi \in \mathcal{V})$ satisfies $\max_x |y(x)-g(\phi(x))|/\sigma_x \le \lambda$ if and only if some $\phi \in \mathcal{V}$ satisfies $\phi(v) > \phi(u)$ on every $(u,v) \in E_\lambda$. Necessity is direct. On any $(u,v) \in E_\lambda$, we get $g(\phi(v)) \ge y(v)-\lambda\sigma_v > y(u)+\lambda\sigma_u \ge g(\phi(u))$, so monotonicity of $g$ forces $\phi(v) > \phi(u)$.
+
+For sufficiency, let $\phi \in \mathcal{V}$ satisfy $\phi(v) > \phi(u)$ on $E_\lambda$. Set $t_{\min} := \min_{x \in \Omega}\phi(x)$ and $t_{\max} := \max_{x \in \Omega}\phi(x)$, and define two non-decreasing envelopes on $[t_{\min}, t_{\max}]$:
+\[
+  L(t) := \max_{\{x \in \Omega : \phi(x) \le t\}} \big(y(x) - \lambda\sigma_x\big), \qquad U(t) := \min_{\{x' \in \Omega : \phi(x') \ge t\}} \big(y(x') + \lambda\sigma_{x'}\big).
+\]
+If $\phi(x) \le t \le \phi(x')$, then $(x', x) \notin E_\lambda$, so $y(x) - \lambda\sigma_x \le y(x') + \lambda\sigma_{x'}$. Thus $L(t) \le U(t)$ on $[t_{\min}, t_{\max}]$. Setting $g(t) := \frac{1}{2}(L(t)+U(t))$ on $[t_{\min}, t_{\max}]$ and constant outside gives $g \in \Gnd$ with $|y(x) - g(\phi(x))| \le \lambda\sigma_x$ for every $x \in \Omega$.
+
+Choose $\mathbf{A} \in \R^{\Omega \times p}$ with $\operatorname{col}(\mathbf{A}) = \mathcal{V}$. By Gordan's Alternative Theorem, $(\mathbf{A}\theta)_v > (\mathbf{A}\theta)_u$ on $E_\lambda$ has no solution $\theta$ if and only if there is a nonzero $w \in \R_{\ge 0}^{E_\lambda}$ with $\mathbf{A}^\top \sum_{(u,v) \in E_\lambda} w_{uv}(\mathbf{e}_v - \mathbf{e}_u) = \mathbf{0}$, i.e., $\sum_{E_\lambda} w_{uv}(\mathbf{e}_v - \mathbf{e}_u) \in \mathcal{V}^\perp$.
+
+Since $\Lambda := \{0\} \cup \{\frac{y(v)-y(u)}{\sigma_v+\sigma_u} : y(v)>y(u)\}$ is finite, the right-hand side $M$ of~\eqref{eq:duality} is achieved in $\Lambda$. At $\lambda = M$, no $\mathcal{V}$-balanced cycle sits in $E_M$, so $\lambda_{\mathcal{V}}^* \le M$. If $M > 0$, then for every $\lambda \in [0, M)$ a maximizing cycle $\mathcal{C}^*$ lies inside $E_\lambda$, blocking $\lambda$-feasibility and forcing $\lambda_{\mathcal{V}}^*(y, \sigma) = M$.
+
+For $\Gsi$, let $(g^*, \phi^*)$ attain $\lambda_{\mathcal{V}}^*$ with $g^* \in \Gnd$, and let $\sigma_{\min} := \min_{x \in \Omega}\sigma_x > 0$. For any $\varepsilon > 0$, $g_\varepsilon(t) := g^*(t) + \varepsilon\sigma_{\min}\frac{2}{\pi}\arctan(t)$ lies in $\Gsi$ and shifts $g^*(\phi^*(x))$ by less than $\varepsilon\sigma_x$ everywhere on $\Omega$. Hence $\inf_{\Gsi} = \lambda_{\mathcal{V}}^*$.
+
+In part~(2), take $M > 0$ with rational $\mathbf{A}$, put $E^- := \{(u,v) : \frac{y(v)-y(u)}{\sigma_v+\sigma_u} \ge M\}$, and consider the bounded rational polytope
+\[
+  \mathcal{P}_{E^-} := \left\{ w \in \R_{\ge 0}^{E^-} \;:\; \mathbf{A}^\top \sum_{e=(u,v) \in E^-} w_e(\mathbf{e}_v - \mathbf{e}_u) = \mathbf{0},\quad \sum_{e \in E^-} w_e = 1 \right\}.
+\]
+Rescaling $\mathcal{C}^*$ puts a feasible point in $\mathcal{P}_{E^-}$, so $\mathcal{P}_{E^-}$ admits a basic feasible solution $w^*$. Because $\mathbf{1} \in \mathcal{V}$ and $\mathbf{1}^\top(\mathbf{e}_v - \mathbf{e}_u) = 0$ for every edge, the linear system has rank at most $d - 1$, and normalizing $\sum_e w_e = 1$ brings the rank to at most $d$. Therefore $w^*$ is rational with at most $d$ positive coordinates; clearing denominators yields positive integers $n_r \in \Z_{>0}$ on those $m \le d$ edges.
+\end{proof}
+
+Throughout the remainder of the paper we write $\lambda_k^*(y, \sigma) := \lambda_{\Hle{k}(\Omega)}^*(y, \sigma)$ and $\delta_k^*(y) := \lambda_k^*(y, \mathbf{1})$.
+
+\subsection{\texorpdfstring{Theorem~\ref{thm:lp}: Compact Interval-Order LP Collapse and Linear-Time FIFO Extraction}{Theorem 1B: Compact Interval-Order LP Collapse and Linear-Time FIFO Extraction}}
+
+\begin{theorem1b}[Interval-Order LP Collapse and FIFO Extraction]\label{thm:lp}
+Given $\lambda \ge 0$, set $a_x := y(x) - \lambda\sigma_x$ and $b_x := y(x) + \lambda\sigma_x$. Sort the distinct upper endpoints $\{b_u : u \in \Omega\}$ into $B_1 < \dots < B_m$ ($m \le |\Omega|$) in $O(|\Omega|\log|\Omega|)$ time. Index each $u \in \Omega$ by $b_u = B_{j(u)}$, and set $p(v) := \max\{j : B_j < a_v\}$, with $p(v) := 0$ when $a_v \le B_1$.
+\begin{enumerate}
+  \item \emph{(Primal Collapse to $\le 3|\Omega|-1$ Constraints)} Some $\phi \in \Hle{k}(\Omega)$ satisfies $\phi(v) > \phi(u)$ on every $(u,v) \in E_\lambda$ if and only if some $\phi \in \Hle{k}(\Omega)$ and scalars $M_1, \dots, M_m \in \R$ satisfy
+  \begin{equation}\label{eq:lp-primal}
+    M_j \le M_{j+1}\;\;(1 \le j \le m-1), \qquad \phi(u) \le M_{j(u)}\;\;(\forall u \in \Omega), \qquad \phi(v) \ge M_{p(v)} + 1\;\;(\forall v : p(v) \ge 1).
+  \end{equation}
+  \item \emph{($O(|\Omega|)$-Operation Rational Dual Cycle Extraction)} System~\eqref{eq:lp-primal} is infeasible if and only if there exist $(\alpha, \beta, f) \ge 0$ with $\beta_v = 0$ whenever $p(v) = 0$, $\sum_v \beta_v = 1$, and
+  \begin{equation}\label{eq:lp-dual}
+    \sum_{v \in \Omega}\beta_v\mathbf{e}_v - \sum_{u \in \Omega}\alpha_u\mathbf{e}_u \in \Hle{k}(\Omega)^\perp, \qquad \sum_{j(u)=j}\alpha_u + f_{j-1} = \sum_{p(v)=j}\beta_v + f_j \quad (1 \le j \le m,\; f_0 = f_m = 0).
+  \end{equation}
+  From any feasible $(\alpha, \beta, f)$ in~\eqref{eq:lp-dual}, greedy FIFO matching along $1 \to 2 \to \dots \to m$ takes $O(|\Omega|)$ operations and outputs an order-$k$ balanced cycle $\mathcal{C} = \{(u_r, v_r, w_r)\}_{r=1}^R$ inside $E_\lambda$ with $R \le |\operatorname{supp}(\alpha)| + |\operatorname{supp}(\beta)| - 1 \le 2|\Omega|-1$ and marginals $\sum_r w_r\mathbf{e}_{v_r} = \beta$, $\sum_r w_r\mathbf{e}_{u_r} = \alpha$. Rational dual vertices yield rational weights $w_r \in \Q_{>0}$.
+\end{enumerate}
+\end{theorem1b}
+
+\begin{proof}
+Suppose $\phi(v) > \phi(u)$ on $E_\lambda$. Rescale $\phi$ so $\phi(v) - \phi(u) \ge 1$ for every $(u,v) \in E_\lambda$, and put $M_j := \max_{j(u) \le j}\phi(u)$; system~\eqref{eq:lp-primal} follows at once. Conversely, if~\eqref{eq:lp-primal} holds, then $1 \le j(u) \le p(v)$ on every edge $(u,v) \in E_\lambda$, giving $\phi(u) \le M_{j(u)} \le M_{p(v)} \le \phi(v) - 1 < \phi(v)$.
+
+For~(2), Farkas's Lemma applied to~\eqref{eq:lp-primal} gives~\eqref{eq:lp-dual}, and summing the flow balance over $j = 1,\dots,m$ yields $\sum_u \alpha_u = \sum_v \beta_v = 1$. Sweep $j = 1,\dots,m$, matching supply $\alpha_u$ ($j(u) \le j$) greedily against demand $\beta_v$ ($p(v) = j$). Every matched pair $(u_r, v_r, w_r)$ satisfies $j(u_r) \le p(v_r)$, so $(u_r, v_r) \in E_\lambda$. Each step zeros out at least one supply or demand entry, and the last step clears both since total supply matches total demand, giving $R \le |\operatorname{supp}(\alpha)| + |\operatorname{supp}(\beta)| - 1$. Only minima and subtractions occur, so rational dual solutions stay rational.
+\end{proof}
+
+\subsection{\texorpdfstring{Theorem~\ref{thm:parity}: Weighted Parity Bottleneck Matching and Exact Tie-Handling on $\{0,1\}^{k+1}$}{Theorem 2: Weighted Parity Bottleneck Matching and Exact Tie-Handling on \{0,1\}\^{}(k+1)}}
+
+For distinct phenotypes on $\{0,1\}^{k+1}$, Crona et al.~\cite[Theorem~3]{Cro17} showed that the rank order forces a nonzero top-order parity interaction sign if and only if its even/odd parity pattern forms a Dyck word (strict rankwise dominance). Theorem~\ref{thm:parity} lifts that criterion to exact $\ell_\infty$ distortion, arbitrary ties, and heterogeneous uncertainties $\sigma_x > 0$.
+
+\begin{theorem}[Parity Bottleneck Matching and Strict Rankwise Quantile Dominance]\label{thm:parity}
+On any $(k+1)$-site binary subcube $\Omega = \{0,1\}^{k+1}$ ($k \ge 1$), split $\Omega$ by Hamming parity into the $N := 2^k$ even-parity genotypes $\E$ and $N$ odd-parity genotypes $\Odd$. Let $\mathcal{S}(\E, \Odd)$ be the set of all $N!$ bijections $\pi: \E \to \Odd$.
+\begin{enumerate}
+  \item \emph{(Arbitrary Heterogeneous Uncertainties $\sigma_x > 0$)}
+  \begin{equation}\label{eq:parity-weighted}
+    \lambda_k^*(y, \sigma) \;=\; \max\!\left(0,\; \max_{\pi \in \mathcal{S}(\E, \Odd)} \min_{u \in \E} \frac{y(\pi(u)) - y(u)}{\sigma_{\pi(u)} + \sigma_u},\; \max_{\pi \in \mathcal{S}(\E, \Odd)} \min_{u \in \E} \frac{y(u) - y(\pi(u))}{\sigma_{\pi(u)} + \sigma_u}\right).
+  \end{equation}
+  \item \emph{(Unweighted Distortion and Exact Tie IFF Law, $\sigma \equiv \mathbf{1}$)} Sort $y|_{\E}$ as $u_{(1)} \le \dots \le u_{(N)}$ and $y|_{\Odd}$ as $v_{(1)} \le \dots \le v_{(N)}$. Then
+  \begin{equation}\label{eq:parity-unweighted}
+    \delta_k^*(y) \;:=\; \lambda_k^*(y, \mathbf{1}) \;=\; \frac{1}{2}\max\!\left(0,\; \min_{1 \le r \le N}\big(v_{(r)} - u_{(r)}\big),\; \min_{1 \le r \le N}\big(u_{(r)} - v_{(r)}\big)\right).
+  \end{equation}
+  Hence $y = g(\phi_{\le k})$ is realizable with $g \in \Gnd$ (and $\inf_{g \in \Gsi}\|y-g(\phi_{\le k})\|_\infty = 0$) \emph{if and only if} neither parity class strictly dominates the other at every paired order statistic---that is, neither ($v_{(r)} > u_{(r)}$ for all $r \in \{1,\dots,N\}$) nor ($u_{(r)} > v_{(r)}$ for all $r \in \{1,\dots,N\}$) holds.
+\end{enumerate}
+\end{theorem}
+
+\begin{remark}[Ties vs.\ Ordinary First-Order Stochastic Dominance]\label{rem:ties}
+Strict inequality at every rank matters. Ordinary strict first-order stochastic dominance ($v_{(r)} \ge u_{(r)}$ for all $r$ with one strict inequality) breaks down when ties occur. For $k=1$, take $y(00)=0$, $y(11)=1$, $y(01)=0$, and $y(10)=2$. Here $u=(0,1)$ and $v=(0,2)$, yet $\phi(x_1, x_2) = 2x_1 - x_2$ and $g(t) = \max(0, t) \in \Gnd$ achieve $\delta_1^*(y) = 0$ (with $\inf_{\Gsi} = 0$). Under i.i.d.\ continuous random scores on $\{0,1\}^3$ ($N=4$), strict rankwise parity dominance in one fixed direction has Catalan probability $C_4 / \binom{8}{4} = 14/70 = 20.0\%$ ($40.0\%$ in either direction).
+\end{remark}
+
+\begin{remark}[Scalar-Latent vs.\ Multi-Trait Monotone Global Epistasis]\label{rem:scope}
+Theorems~\ref{thm:duality}--\ref{thm:fm} target scalar-latent models $y = g(\phi)$ ($\phi \in \Hle{k}(\Omega)$, $g \in \Gnd$); they do not rule out multi-trait monotone maps $y = G(\phi_1, \phi_2)$. Take, for instance, the folding-times-binding product $y(x) = S(\phi_1(x))\cdot S(\phi_2(x))$ with $S(t) = (1+e^{-t})^{-1}$ on $\{0,1\}^3$, where $\phi_1(x) = -3.31 - 0.67 x_1 + 0.44 x_2 - 0.17 x_3$ and $\phi_2(x) = 1.77 + 5.93 x_1 - 3.15 x_2 + 3.44 x_3$. Its sorted even values $(0.01552, 0.02790, 0.03010, 0.04049)$ lie above its sorted odd values $(0.01079, 0.01833, 0.02388, 0.02972)$ at all four ranks, giving $\delta_2^* \approx 0.00237 > 0$. So in coupled folding-and-binding assays (Section~\ref{sec:gb1}; Section~\ref{sec:faure} binding), finding $\lambda_k^* > 0$ excludes every order-$\le k$ single-score curve, yet cannot distinguish $(k+1)$-way energetic couplings from two-trait global epistasis. Single-trait folding assays (Section~\ref{sec:faure} folding; Section~\ref{sec:tsuboyama}) avoid that ambiguity because they probe one free energy directly.
+\end{remark}
+
+\begin{proof}[Proof of Theorem~\ref{thm:parity}]
+Write $R$ for the right-hand side of~\eqref{eq:parity-weighted}. On $\{0,1\}^{k+1}$, Walsh--Fourier orthogonality gives $\Hle{k}^\perp = \operatorname{span}\{\chi\}$, where $\chi = \sum_{v \in \Odd}\mathbf{e}_v - \sum_{u \in \E}\mathbf{e}_u$. Any bijection $\pi \in \mathcal{S}(\E, \Odd)$ defines a balanced cycle representing $\pm\chi \in \Hle{k}^\perp$, so $\lambda_k^* \ge R$ by Theorem~\ref{thm:duality}.
+
+Conversely, take any $\lambda \in (0, \lambda_k^*)$. Theorem~\ref{thm:duality} produces positive weights $w_e$ on $E_\lambda$ with $\sum_{e \in E_\lambda} w_e(\mathbf{e}_b - \mathbf{e}_a) = c\,\chi$; by sign symmetry, set $c = +1$. Since $E_\lambda$ is acyclic, the flow splits into directed paths from $\E$ to $\Odd$. Whenever $(a,z), (z,b) \in E_\lambda$,
+\[
+  y(b) - y(a) > \lambda(\sigma_a + \sigma_b + 2\sigma_z) > \lambda(\sigma_a + \sigma_b),
+\]
+so $(a,b) \in E_\lambda$. Replacing each path by its endpoints puts a doubly stochastic matrix on the bipartite graph $B_\lambda := E_\lambda \cap (\E \times \Odd)$. Birkhoff--von Neumann then extracts a perfect matching $\pi \in \mathcal{S}(\E, \Odd)$ in $B_\lambda$. Hence $R > \lambda$, and letting $\lambda \uparrow \lambda_k^*$ gives~\eqref{eq:parity-weighted}.
+
+For~(2), set $\sigma \equiv \mathbf{1}$ and let $\pi \in \mathcal{S}(\E,\Odd)$ attain $m := \min_r(v_{\pi(r)} - u_{(r)})$. The $N-r+1$ largest even scores $\{u_{(r)},\dots,u_{(N)}\}$ map to $N-r+1$ distinct odd scores that are all $\ge u_{(r)} + m$, forcing $v_{(r)} \ge u_{(r)} + m$. Reversing the roles of $\E$ and $\Odd$ yields~\eqref{eq:parity-unweighted}. Thus $\delta_k^*(y) = 0$ precisely when neither $\min_r(v_{(r)}-u_{(r)}) > 0$ nor $\min_r(u_{(r)}-v_{(r)}) > 0$.
+\end{proof}
+
+\subsection{\texorpdfstring{Theorem~\ref{thm:hierarchy}: Strict Obstruction Hierarchy Beyond Single-Site Rank Concordance and $B_2$ Libraries}{Theorem 3: Strict Obstruction Hierarchy Beyond Single-Site Rank Concordance and B2 Libraries}}
+
+A landscape satisfies \emph{background $m$-site rank concordance} if no subset $S$ with $|S| \le m$ and allele pair $a,b \in \mathcal{A}_S$ reverses rank order across two backgrounds $z, z'$. The $m=1$ condition (single-site rank concordance, or absence of sign epistasis) is the necessary condition for order-$1$ scalar global epistasis tested by background single-site rank statistics~\cite{Car25}.
+
+\begin{theorem}[Strict Obstruction Hierarchy and $B_2$ Cycle Basis]\label{thm:hierarchy}
+\begin{enumerate}
+  \item \emph{(Binary $L=3$ Tightness vs.\ Edge Monotonicity)} On $\{0,1\}^3$, strict single-site edge monotonicity does not imply $\lambda_1^* = 0$. The function $y(000)=0$, $y(100)=1$, $y(010)=2$, $y(001)=3$, $y(011)=4$, $y(101)=5$, $y(110)=6$, $y(111)=7$ increases by at least $1$ along all $12$ single-site edges, yet the order-$1$ balanced cycle $\{(100\to 001),(011\to 110)\} \in \Hle{1}^\perp$ certifies exact distortion $\delta_1^*(y) = 1.0$. Conversely, background $2$-site rank concordance on $\{0,1\}^3$ implies $\lambda_1^* = 0$.
+  \item \emph{(Strict Separation Beyond Single-Site Rank Concordance)}
+  \begin{itemize}
+    \item \emph{($3\times 3$ Multi-Allelic DMS Matrix)} For any $C > 0$, the strictly row- and column-monotone matrix
+    \[
+      Y = C \begin{pmatrix} 0 & 2 & 4 \\ 1 & 4.2 & 7 \\ 4.5 & 6 & 8 \end{pmatrix}
+    \]
+    satisfies single-site background rank concordance everywhere (zero sign epistasis). Yet its balanced double-cancellation cycle $\{(1,0)\to(0,1),\, (2,1)\to(1,2),\, (0,2)\to(2,0)\} \in \Hle{1}^\perp$ certifies exact distortion $\delta_1^*(Y) = 0.25\,C > 0$.
+    \item \emph{(Four-Site Hypercube $\{0,1\}^4$ and Kraft--Pratt--Seidenberg on $\{0,1\}^5$)} On $\{0,1\}^4$, perturbing $h(x) = 3x_1+2x_2+x_3+0.4x_4$ only at $y(1000)=3.05 > 2.95=y(0110)$ and $y(0111)=3.45 > 3.35=y(1001)$ preserves all $1$-site flips by $\ge 0.30$ and all $2$-site swaps by $\ge 0.50$. Nevertheless, $\{(0110\to 1000),(1001\to 0111)\} \in \Hle{1}^\perp$ certifies exact distortion $\delta_1^*(y) = 0.05 > 0$. At $L=5$, even full subset-rank concordance across all subset sizes fails additivity~\cite{Kra59}.
+    \item \emph{(Order Attribution Beyond Single-Site Concordance)} On $\{0,1\}^3$, every function with strict rankwise parity dominance ($\delta_2^* > 0$) exhibits single-site sign epistasis, since every $m=1$ concordant order on $\{0,1\}^3$ has $\delta_2^* = 0$. However, a detected single-site reversal cannot separate purely pairwise functions ($\delta_1^* > 0, \delta_2^* = 0$) from irreducible order-$2$ scalar-latent obstructions ($\delta_2^* > 0$). Purely pairwise functions can also satisfy $m=1$ concordance without any reversal, as in part~(1). Thus single-site rank concordance tests cannot separate order $k=1$ from order $k=2$.
+  \end{itemize}
+  \item \emph{(Complete Double-Mutant Ball $B_2$ Cycle Basis and Cross-Pair Four-Cycles)} On the complete Hamming ball $B_2(x^0) = \{x \in \mathcal{A}^L : d_H(x, x^0) \le 2\}$, $\dim\Hle{1}(B_2)^\perp = \sum_{i<j}(q_i-1)(q_j-1)$ with basis $\chi_{ij;ab} := \mathbf{e}_{(i:a,j:b)} - \mathbf{e}_{(i:a)} - \mathbf{e}_{(j:b)} + \mathbf{e}_{x^0}$. Subtracting overlapping pairs $(i,j)$ and $(j,k)$ cancels $(j:b)$ and $x^0$ to produce the cross-pair four-cycle $\chi_{ij;ab} - \chi_{jk;bc} = (\mathbf{e}_{(i:a,j:b)} + \mathbf{e}_{(k:c)}) - (\mathbf{e}_{(j:b,k:c)} + \mathbf{e}_{(i:a)}) \in \Hle{1}(B_2)^\perp$. This cycle falsifies order-$1$ scalar global epistasis across distinct residue pairs without triple mutants, and any observed subset $\Omega \subseteq B_2$ inherits all cycles supported inside $\Omega$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(1), the balanced cycle $\{(100\to 001),(011\to 110)\} \in \Hle{1}^\perp$ has gaps $3-1=2$ and $6-4=2$, so $\delta_1^*(y) \ge 1.0$ by Theorem~\ref{thm:duality}. Meanwhile $\phi(x) = x_1+x_2+x_3$ orders every pair with $y(v)-y(u) > 2$, proving $\delta_1^*(y) = 1.0$.
+
+Conversely, suppose $2$-site concordance holds on $\{0,1\}^3$. Flip bits so $0 \to 1$ is non-decreasing, and order sites so $y(000)\le y(100)\le y(010)\le y(001)$, breaking ties among single mutants by $y(110)\le y(101)\le y(011)$. Then $1$- and $2$-site concordance determine the entire Hasse order except for the single comparison between $001$ and $110$, which is realized by $h=(2,3,4)$ or $h=(2,3,6)$ with a flat $g \in \Gnd$ on any ties.
+
+For~(2), the three-edge double-cancellation cycle on $Y$ gives $\delta_1^*(Y) \ge 0.25\,C$. In the opposite direction, the additive scores $a=(0,1,4)C$ and $b=(0,2,5.1)C$ order every pair separated by more than $0.5\,C$; inversions occur only inside $\{4, 4.2, 4.5\}C$, where the largest gap is $0.5\,C$. Hence $\delta_1^*(Y) = 0.25\,C$. On $\{0,1\}^4$, all unperturbed $1$-site gaps are at least $0.40$ and all $2$-site swap gaps are at least $0.60$, so both survive the $\pm 0.05$ perturbation, while $h$ itself achieves $\delta_1^* = 0.05$.
+
+Next consider $\{0,1\}^3$ under $m=1$ concordance, oriented so $0 \to 1$ is non-decreasing on every site. Then $y(000)$ is minimal, so $u_{(1)} \le v_{(1)}$ and $u_{(r)} > v_{(r)}$ fails at $r=1$. Similarly, $v_{(4)} = y(111)$ is maximal, and $v_{(3)} = \max\{y(100), y(010), y(001)\}$ is attained at some weight-$1$ vertex $v^*$. By $m=1$ concordance, both weight-$2$ vertices in $\E$ sharing the active bit of $v^*$ have values $\ge y(v^*) = v_{(3)}$. Thus at least two entries of $u$ lie at or above $v_{(3)}$, forcing $u_{(3)} \ge v_{(3)}$ and ruling out $v_{(r)} > u_{(r)}$ for all $r$. Hence $\delta_2^*(y) = 0$.
+
+For~(3), the wild-type and single-site indicators span $\Hle{1}(B_2)$, and each $\chi_{ij;ab}$ has zero $\le 1$-site marginals while picking out a unique double mutant in $B_2 \setminus B_1$.
+\end{proof}
+
+\subsection{\texorpdfstring{Theorem~\ref{thm:stats}: Composite-Null Gaussian Validity and Sharp Minimax Detection Rate}{Theorem 4: Composite-Null Gaussian Validity and Sharp Minimax Detection Rate}}
+
+\begin{theorem}[Composite-Null Validity and Minimax Detection Rate]\label{thm:stats}
+\begin{enumerate}
+  \item \emph{(Exact Finite-Sample Intersection-Union Validity; cf.~\cite{Ber82})} Suppose $Y(x) = \mu(x) + \varepsilon_x$ with independent noise $\varepsilon_x \sim \mathcal{N}(0, \sigma_x^2)$ of known variance $\sigma_x^2 > 0$. For any order-$k$ balanced cycle $\mathcal{C} = \{(u_r, v_r, w_r)\}_{r=1}^m$ ($u_r \neq v_r, w_r > 0$) chosen independently of $Y$, define $Z_{\mathrm{Scott}}(\mathcal{C}; Y) := \min_{1 \le r \le m} (Y(v_r)-Y(u_r))/\sqrt{\sigma_{v_r}^2+\sigma_{u_r}^2}$. Under the composite null $H_{0,k} : \mu \in \{g \circ \phi : g \in \Gnd,\, \phi \in \Hle{k}(\Omega)\}$,
+  \begin{equation}\label{eq:iut}
+    \sup_{\substack{g \in \Gnd \\ \phi \in \Hle{k}(\Omega)}} \Prob_{g(\phi)}\!\Big(Z_{\mathrm{Scott}}(\mathcal{C}; Y) \ge z\Big) \;\le\; 1 - \Phi(z) \qquad (\forall z \in \R).
+  \end{equation}
+  When $M$ fixed cycles $\mathcal{C}_1, \dots, \mathcal{C}_M$ are tested simultaneously, $\Prob_{H_{0,k}}(\max_{1 \le j \le M} Z_{\mathrm{Scott}}(\mathcal{C}_j; Y) \ge z) \le M(1 - \Phi(z))$.
+  \item \emph{(Sharp Minimax Testing Separation)} Given $k \ge 1$ and error levels $\alpha, \beta \in (0, 1/2)$ with $\alpha + \beta < 1$, across $M \ge 1$ disjoint binary $(k+1)$-cubes under homoscedastic Gaussian noise $\sigma_x \equiv \sigma$, the minimax separation threshold $\Delta^*$ between $H_{0,k}$ and $\{\mu : \max_j \delta_k^*(\mu|_{\text{cube }j}) \ge \Delta\}$ satisfies $\Delta^* \asymp_{k,\alpha,\beta} \sigma\sqrt{\log(M+1)}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{remark}[Empirical Sequencing Counts and Replicate Splits]\label{rem:counts}
+When $Y(x) = \ln\frac{n_{\mathrm{sel}}+0.5}{n_{\mathrm{in}}+0.5}$ comes from sequencing counts with plug-in standard errors $\hat\sigma_x$, or from biological-replicate averages with empirical standard errors, the Gaussian bound~\eqref{eq:iut} serves as a nominal or asymptotic calibration rather than an exact finite-sample guarantee (discrete zero-count atoms, for example, depart from normality at $z = 0$). Under independent Poisson counts, binomial thinning ($N^{(1)} \mid N \sim \mathrm{Bin}(N, 1/2)$, $N^{(2)} = N - N^{(1)}$) produces independent discovery and validation halves; since negative-binomial overdispersion introduces positive correlation between thinned halves, we supplement Poisson-thinning splits with uniform and log-ratio SD-floor overdispersion sweeps as well as independent biological-replicate splits.
+\end{remark}
+
+\begin{proof}[Proof of Theorem~\ref{thm:stats}]
+(1) Under any null mean $\mu = g(\phi) \in H_{0,k}$, $\sum_r w_r(\phi(v_r)-\phi(u_r)) = 0$ forces $\phi(v_{r^*}) \le \phi(u_{r^*})$ for some edge $r^*$. Monotonicity of $g$ gives $\mu(v_{r^*}) \le \mu(u_{r^*})$, so $Z_{\mathrm{Scott}} \le T_{r^*} \sim \mathcal{N}(\le 0, 1)$, proving~\eqref{eq:iut}. A union bound over $M$ fixed cycles gives the simultaneous bound.
+
+(2) For the upper bound, a union bound over all $2(2^k)! M$ oriented matchings at $z = \sqrt{2\log(2(2^k)! M/\alpha)}$ keeps Type-I error $\le \alpha$ and gives power $\ge 1-\beta$ for $\Delta \ge C_{k,\alpha,\beta}\sigma\sqrt{\log(M+1)}$. For the lower bound, test $\mu_0 \equiv 0$ against the uniform mixture of the $M$ parity alternatives $\mu_j = +\Delta\chi_j$. When $M = 1$, $\mathrm{KL} = 2^k\Delta^2/\sigma^2$; when $M \ge 2$,
+\[
+  \chi^2(\bar{\Prob}\|\Prob_0) = M^{-1}\bigl(\exp(2^{k+1}\Delta^2/\sigma^2) - 1\bigr).
+\]
+If $\Delta \le c_k\sigma\sqrt{\log M}$ with $c_k < 2^{-(k+1)/2}$, then $\chi^2(\bar{\Prob}\|\Prob_0) \to 0$ as $M \to \infty$. For bounded $M \ge 2$, taking $c_k > 0$ small enough keeps $\chi^2(\bar{\Prob}\|\Prob_0) < (1-\alpha-\beta)^2$. Together these prove $\Delta^* \gtrsim_{k,\alpha,\beta} \sigma\sqrt{\log(M+1)}$ for all $M \ge 1$.
+\end{proof}
+
+\subsection{\texorpdfstring{Theorem~\ref{thm:fm}: Fixed-Score Monotone-Calibration Lower Bound}{Theorem 5: Fixed-Score Monotone-Calibration Lower Bound}}
+
+\begin{theorem}[Monotone-Calibration Lower Bound]\label{thm:fm}
+Let $s_{\mathrm{FM}}: \Omega \to \R$ be any fixed sequence-to-score predictor and let $\mathcal{C}$ be an order-$k$ balanced cycle with experimental separation $\lambda_{\mathrm{exp}}(\mathcal{C}) := \min_r \frac{y(v_r)-y(u_r)}{\sigma_{v_r}+\sigma_{u_r}} > 0$.
+\begin{enumerate}
+  \item If $\min_r(s_{\mathrm{FM}}(v_r) - s_{\mathrm{FM}}(u_r)) \le 0$, then every non-decreasing calibration head $h \in \Gnd$ satisfies $\max_{x \in \Omega} |y(x) - h(s_{\mathrm{FM}}(x))|/\sigma_x \ge \lambda_{\mathrm{exp}}(\mathcal{C})$.
+  \item Whenever $\delta_k^*(s_{\mathrm{FM}}) = 0$ on $\Omega$, every monotone (non-decreasing or non-increasing) calibration head $h$ obeys $\max_{x \in \Omega} |y(x) - h(s_{\mathrm{FM}}(x))|/\sigma_x \ge \lambda_k^*(y, \sigma)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+In~(1), any edge $r^*$ satisfying $s_{\mathrm{FM}}(v_{r^*}) \le s_{\mathrm{FM}}(u_{r^*})$ also satisfies $h(s_{\mathrm{FM}}(v_{r^*})) \le h(s_{\mathrm{FM}}(u_{r^*}))$ for every $h \in \Gnd$, preventing the calibrated residuals on $u_{r^*}$ and $v_{r^*}$ from both falling below $\lambda_{\mathrm{exp}}(\mathcal{C})$. In~(2), Theorem~\ref{thm:duality}(1) translates $\delta_k^*(s_{\mathrm{FM}}) = 0$ into a representation $s_{\mathrm{FM}} \equiv \tilde g \circ \phi$ with $\tilde g \in \Gnd$ and $\phi \in \Hle{k}(\Omega)$; because $\delta_k^*(-s_{\mathrm{FM}}) = \delta_k^*(s_{\mathrm{FM}}) = 0$, any non-increasing head $h$ is absorbed via $-\phi \in \Hle{k}(\Omega)$, and applying Theorem~\ref{thm:duality}(1) to the monotone composite $h \circ \tilde g$ gives the bound.
+\end{proof}
+
+\FloatBarrier
+\section{Order-2 Scalar-Latent Rejection and Exact Rational Certificates in GB1}\label{sec:gb1}
+
+We analyzed the four-site combinatorial IgG-Fc binding dataset of Streptococcal Protein~G~B1~\cite{Wu16} (positions V39, D40, G41, V54). The dataset contains $149{,}361$ measured variants out of $20^4 = 160{,}000$, including $29{,}485$ zero-selection-count variants. Among variants with $n_{\mathrm{in}} \ge 20$, $142{,}820$ are observed ($24{,}487$ with zero selection counts). We computed Haldane--Anscombe log-enrichment $y(x) = \ln\frac{n_{\mathrm{sel}}+0.5}{n_{\mathrm{in}}+0.5}$ with nominal Poisson standard error $\hat\sigma_x = \sqrt{(n_{\mathrm{sel}}+0.5)^{-1} + (n_{\mathrm{in}}+0.5)^{-1}}$ (strictly $\ge \sqrt{2}$ on zero-count variants). Because Wu et al.~\cite{Wu16} reports one biological replicate, biological overdispersion is not directly identifiable from counts alone. We therefore pair the nominal Poisson baseline with a sensitivity grid: uniform SE inflation multipliers $\phi_{\mathrm{OD}} \in \{1, 2, 3, 4, 5, 10\}$ and log-enrichment SD floors $\sigma_{\mathrm{NB}} = \sqrt{\hat\sigma_{\mathrm{Pois}}^2 + 2\alpha}$ for $\alpha \in \{0.01, 0.02, 0.05, 0.10\}$ (per-count CV floors $\sqrt{\alpha} = 10.0\%, 14.1\%, 22.4\%, 31.6\%$; log-ratio SD floors $\sqrt{2\alpha} = 0.141, 0.200, 0.316, 0.447$).
+
+\subsection{\texorpdfstring{Exhaustive Scan of $391{,}857{,}867$ Binary Three-Cubes and Overdispersion Sensitivity}{Exhaustive Scan of 391,857,867 Binary Three-Cubes and Overdispersion Sensitivity}}
+
+Each binary three-cube optimizes over $2 \times 4! = 48$ oriented parity matchings (Theorem~\ref{thm:parity}). Across all $M = 391{,}857{,}867$ complete $\{0,1\}^3$ subcubes, union-bounding over all $48M = 1.881\times 10^{10}$ fixed oriented cycles at nominal Gaussian FWER $\le 0.05$ under Poisson variance yields $\Phi^{-1}(1 - 0.05/(48M)) = 6.89686$; we adopt the conservative cutoff $Z \ge 6.90$ and also verify against the library-independent full-alphabet upper bound $M_{\mathrm{all}}^{\mathrm{GB1}} = 4 \times 20 \times \binom{20}{2}^3 = 548{,}720{,}000$ ($48M_{\mathrm{all}}^{\mathrm{GB1}} = 2.634\times 10^{10}$, $\Phi^{-1} = 6.9445$, conservative cutoff $Z \ge 6.95$). We compared experimental GB1 against a matched-coverage synthetic negative control generated from a pairwise model $\phi_{\le 2}$ passed through a steep sigmoid with matched Poisson sequencing counts (Table~\ref{tab:gb1-scan} and Figure~\ref{fig:gb1}a).
+
+\begin{table}[t]
+\centering
+\caption{Exhaustive order-$2$ scan across all $391{,}857{,}867$ complete $\{0,1\}^3$ subcubes in Wu et al.~\cite{Wu16} GB1 versus a matched pairwise-plus-sigmoid negative control.}
+\label{tab:gb1-scan}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrrrr}
+\toprule
+\textbf{Landscape ($391{,}857{,}867$ cubes)} & \textbf{$Z \ge 4.0$} & \textbf{$48M$ ($Z \ge 6.90$)} & \textbf{Full ($Z \ge 6.95$)} & \textbf{Max $Z$} & \textbf{Split-1 $\ge 4$} & \textbf{Split-2 $\ge 3$} & \textbf{Split-2 $\ge 5$} & \textbf{Max Sp.-2} \\
+\midrule
+Pairwise + Sigmoid Control & $0$ & $0$ & $0$ & $3.425$ & $0$ & $0$ & $0$ & --- \\
+\textbf{Experimental GB1~\cite{Wu16}} & $\mathbf{16{,}954}$ & $\mathbf{4{,}839}$ & $\mathbf{4{,}743}$ & $\mathbf{33.751}$ & $\mathbf{8{,}044}$ & $\mathbf{7{,}142}$ ($88.8\%$) & $\mathbf{4{,}084}$ & $\mathbf{24.988}$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig2_gb1_overdispersion_and_cert.pdf}
+  \caption{Order-$2$ certificates in Wu et al.~\cite{Wu16} GB1. \textbf{(a)}~Count of surviving three-cubes at $Z \ge 6.90$ ($48M$-Bonferroni) and $Z \ge 6.95$ (full alphabet) under uniform SE inflation $\phi_{\mathrm{OD}}$ and log-ratio SD floors; the matched pairwise-plus-sigmoid control yields $0/391.9\text{M}$ hits. \textbf{(b)}~Four-edge coupled-swap cycle $\mathcal{C}_2^*$ ($\lambda_2^* \ge 30.438101$, $Z = 43.00$) with $3\sigma$ error bars, beating every axis-aligned three-cube ($\max Z = 33.75$).}
+  \label{fig:gb1}
+\end{figure}
+
+Under uniform SE inflation $\phi_{\mathrm{OD}}$, axis-aligned three-cubes clearing $Z \ge 6.90$ (and $Z \ge 6.95$) number $4{,}839$ ($4{,}743$) at $1\times$ ($\max Z = 33.75$), $534$ ($526$) at $2\times$ ($\max Z = 16.88$), $94$ ($91$) at $3\times$ ($\max Z = 11.25$), and $15$ ($14$) at $4\times$ ($\max Z = 8.44$), dropping to $0$ at $5\times$ ($\max Z = 6.750$, while the global coupled-swap certificate $\mathcal{C}_2^*$ below retains nominal $Z = 8.60$). Under log-enrichment SD floors $\sqrt{2\alpha}$, $33$ ($30$ at $Z \ge 6.95$) cubes clear $Z \ge 6.90$ at $\alpha = 0.01$ ($\sqrt{2\alpha} = 0.141$, per-count CV $10.0\%$, $\max Z = 11.19$) and $2$ ($2$ at $Z \ge 6.95$) clear $Z \ge 6.90$ at $\alpha = 0.02$ ($\sqrt{2\alpha} = 0.200$, per-count CV $14.1\%$, $\max Z = 7.96$), dropping to $0$ at $\alpha \ge 0.05$.
+
+We also scanned $4{,}070{,}412$ binary four-cubes ($\{0,1\}^4$, order~$3$) formed from the top ten functional alleles at each site. No single cube cleared $Z \ge 4.0$, with $\max Z \le 2.50$ in both experimental GB1 and a matched three-way-plus-sigmoid simulation. An order-$3$ parity obstruction requires strict dominance across all eight paired order statistics, and restricting alleles to the top ten per site narrows the search; the null result therefore reflects limited single-cube power rather than proof that four-way interactions are absent.
+
+Two axis-aligned three-cubes tie for the highest nominal score ($Z = 33.751$, sharing bottleneck edge \texttt{WVCT}~$\to$~\texttt{WVGT}), both fixing $\mathrm{D40}=\mathrm{V}$ and varying $\mathrm{V39}\in\{\mathrm{Q},\mathrm{W}\}$ and $\mathrm{G41}\in\{\mathrm{C},\mathrm{G}\}$, with $\mathrm{V54}\in\{\mathrm{I},\mathrm{T}\}$ (Cube~\#1A, Section~\ref{sec:multimodal}) or $\mathrm{V54}\in\{\mathrm{T},\mathrm{V}\}$ (Cube~\#1B, containing wild-type G41 and V54, Section~\ref{sec:gpu-audit}). Every corner has high sequencing depth ($n_{\mathrm{in}} \ge 1{,}080$, $n_{\mathrm{sel}} \ge 310$ in Cube~\#1A; $n_{\mathrm{in}} \ge 1{,}848$, $n_{\mathrm{sel}} \ge 445$ in Cube~\#1B). In crystal structures of GB1, these residues form a tight hydrophobic-core packing triangle (PDB~\texttt{1PGA}~\cite{Gal94}: V39--V54 $= 3.810\,\text{\AA}$, G41--V54 $= 3.670\,\text{\AA}$, V39--G41 $= 4.180\,\text{\AA}$ minimum heavy-atom distances) directly contacting IgG1-Fc (PDB~\texttt{1FCC}~\cite{Sau95}: V39 $= 3.278\,\text{\AA}$ to Asn434, D40 $= 3.370\,\text{\AA}$ to His433, G41 $= 3.592\,\text{\AA}$ to Asn434, V54 $= 4.622\,\text{\AA}$ to Asn434). Per Remark~\ref{rem:scope}, rejecting every scalar-latent pairwise-plus-monotone model ($\lambda_2^* > 0$) does not by itself separate microscopic three-body steric packing from two-trait folding-times-binding global epistasis; still, the observed 115-fold drop from \texttt{WVGT} ($+1.959$) to \texttt{WVGI} ($-2.790$), rescued 75-fold by G41C (\texttt{WVCI}, $+1.528$) or 16-fold by W39Q (\texttt{QVGI}, $-0.009$), motivates the structural hypothesis of a three-body core clash between W39 and I54 coupled to stability and interface presentation.
+
+\subsection{Global LP Brackets and Exact Dual Extraction of an Embedded Coupled-Swap Certificate}
+
+We applied Theorem~\ref{thm:lp}'s interval-order LP collapse (double-precision dual simplex to $10^{-5}$ bracket tolerance) to the top $|\Omega| = 1{,}500$ highest-SNR variants ($n_{\mathrm{in}} \ge 50$, $n_{\mathrm{sel}} \ge 20$). Each numerical LP bracket $[\lambda_{\mathrm{lo}}, \lambda_{\mathrm{hi}}]$ was paired with an exact integer-weight FIFO dual certificate. Its exact rational lower bound holds across all $149{,}361$ variants, while $\lambda_{\mathrm{hi}}$ reflects dual-simplex feasibility on the $1{,}500$-variant subset:
+\begin{itemize}
+  \item \textbf{Order-1 ($|\Omega|=1{,}500$):} The exact integer certificate $\mathcal{C}_1^*$ has $18$ edges, total weight $189$, and exact $0/1$ balance across all $23$ marginals ($22$ non-empty site-allele marginals plus total weight; Appendix~\ref{app:c1}). It proves $\lambda_1^* \ge 99.233345$ (nominal data-selected $Z = 126.54$; $\min n_{\mathrm{in}} = 1{,}831$, $\min n_{\mathrm{sel}} = 1{,}906$). This matches the dual-simplex bracket $[99.233344, 99.233350]$, compared with $1.078$ ($92\times$) in the additive-plus-sigmoid control.
+  \item \textbf{Order-2 ($|\Omega|=1{,}500$):} The exact four-edge unit-weight certificate $\mathcal{C}_2^*$ (Appendix~\ref{app:c2}) proves $\lambda_2^* \ge 30.438101$ (nominal data-selected $Z = 43.00$). It matches the dual-simplex bracket $[30.438100, 30.438105]$, compared with $0.766$ ($40\times$) in the pairwise-plus-sigmoid control (and retains $\lambda_2^* \approx 4.047$ at log-ratio SD floor $0.141$).
+\end{itemize}
+
+Every genotype in $\mathcal{C}_2^*$ belongs to $\{\mathrm{W},\mathrm{L}\}\times\{\mathrm{S},\mathrm{V}\}\times\{\mathrm{G},\mathrm{F}\}\times\{\mathrm{V},\mathrm{S}\}$, with $\min n_{\mathrm{in}} = 3{,}270$ and $\min n_{\mathrm{sel}} = 3{,}838$. It satisfies exact $0/1$ balance across all $31$ $\le 2$-site marginals ($30$ non-empty marginals plus total weight). Structurally, it is the parity character of an embedded binary $\{0,1\}^3$ cube whose third binary coordinate is the coupled two-site block $(\mathrm{D40}, \mathrm{V54}) \in \{(\mathrm{S},\mathrm{V}), (\mathrm{V},\mathrm{S})\}$ (Figure~\ref{fig:gb1}b):
+\begin{align*}
+  \texttt{WSGV}\;(-0.884) &\to \texttt{LVFS}\;(+0.343), & \lambda &= 30.438101, & Z &= 42.9965, \\
+  \texttt{WVFS}\;(+1.123) &\to \texttt{LSGV}\;(+2.113), & \lambda &= 32.323271, & Z &= 45.2023, \\
+  \texttt{LVGS}\;(+1.084) &\to \texttt{WVGS}\;(+1.958), & \lambda &= 32.243474, & Z &= 43.0742, \\
+  \texttt{LSFV}\;(+1.708) &\to \texttt{WSFV}\;(+2.956), & \lambda &= 34.072730, & Z &= 48.1508.
+\end{align*}
+All four positions vary together through the coupled $(\mathrm{D40}, \mathrm{V54})$ block, so axis-aligned three-site scans never see $\mathcal{C}_2^*$. Its bottleneck margin ($30.4381$, nominal $Z = 43.00$) still beats every axis-aligned three-cube ($\max \lambda = 25.226$, $\max Z = 33.751$). Because global LP search selects the cycle over $|\Omega| = 1{,}500$, its nominal $Z$-score is a descriptive margin rather than a fixed-cycle $p$-value. Under $5\times$ uniform SE inflation $\mathcal{C}_2^*$ stays at $Z = 8.60$; under log-ratio SD floor $0.200$ its $Z = 3.08$ falls short of a global multiplicity threshold.
+
+\subsection{Empirical Separation Beyond Single-Site Rank Concordance in GB1}
+
+We evaluated Theorem~\ref{thm:hierarchy}(2) on strictly row- and column-monotone $3\times 3$ submatrices, which contain no sign epistasis and are missed by single-site concordance~\cite{Car25}. A matched order-$1$ additive-plus-sigmoid simulation gave $0$ held-out Poisson-thinning Split-2 hits at $Z \ge 3.0$ across $117{,}084{,}417$ strictly monotone null $3\times 3$ submatrices ($\max Z = -0.812$, with negligible floating-point variation at borderline monotonicity ties and $0$ hits across platforms). Experimental GB1 yielded $18{,}035$ hits across $20{,}061{,}182$ strictly zero-sign-epistasis $3\times 3$ matrices ($6{,}352$ at $Z \ge 5.0$, $\max Z = 24.33$). As an explicit example, the three-edge unit-weight certificate $\mathcal{C}_{\mathrm{DC}}$ on $\texttt{W\{G,L,R\}L\{P,V,A\}}$ ($\min n_{\mathrm{in}} = 6{,}277$, $\min n_{\mathrm{sel}} = 472$) is strictly row- and column-monotone, has exact balance on all $9$ marginals ($8$ non-empty marginals plus total weight), and certifies $\lambda_1^* \ge 25.194375$ (nominal $Z = 35.5648$; Appendix~\ref{app:dc}).
+
+\section{Multi-Atlas Biological Validation (Order 1)}\label{sec:multi-atlas}
+
+\subsection{Held-Out Biological-Replicate Validation (Faure et al., 2022)}\label{sec:faure}
+
+We applied Theorem~\ref{thm:lp} to the four three-replicate \texttt{ddPCA} folding and binding datasets of GRB2-SH3 and PSD95-PDZ3~\cite{Fau22} ($72{,}634$ assay-variant measurements passing all-three-replicate filters under \texttt{DiMSum}~\cite{Fau20}).
+
+For the held-out split, every discovery step used Replicates~1 and~2 alone: eligible variants had finite Replicates~1 and~2 with positive \texttt{DiMSum} standard errors, without using Replicate~3 or three-replicate combined errors. Ranking variants by
+\[
+  s_{12} = \big(s_1^{-2}+s_2^{-2}\big)^{-1/2},
+\]
+we kept all wild-type and single mutants together with the top $2{,}500$ doubles, solved Theorem~\ref{thm:lp} to $10^{-5}$ tolerance, and extracted an integer-weight certificate. Each frozen certificate was then evaluated on held-out Replicate~3, where every certificate variant was observed in all four assays (per-replicate \texttt{DiMSum} scores come from the published pipeline). Under Remark~\ref{rem:scope}, GRB2-SH3 binding rejection is expected from two-trait folding-plus-binding coupling, while the folding assays measure a single stability trait directly.
+
+\begin{table}[t]
+\centering
+\caption{Full three-replicate and strict leak-free Biological Replicates~1+2 $\to$ Held-Out Replicate~3 order-$1$ certificates across Faure et al.~\cite{Fau22} \texttt{ddPCA} assays.}
+\label{tab:faure}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l r l l l}
+\toprule
+\textbf{Assay (Order 1)} & \textbf{3-Rep ($|\Omega|$)} & \textbf{3-Rep $\lambda_1^*$ Bracket (Null)} & \textbf{Exact 3-Rep Cert} & \textbf{Strict Rep 1+2 $\to$ Held-Out Rep 3} \\
+\midrule
+GRB2-SH3 Folding & $42{,}717$ ($3{,}529$) & $[21.882098, 21.882104]$ ($2.047$) & $\mathbf{21.882103}$, $Z=28.19$ ($6$e) & $45{,}735$/$3{,}529$, $2$e, $Z_{12}=20.45 \to \mathbf{Z_3=16.140}$ ($\lambda_3=13.10$) \\
+GRB2-SH3 Binding & $21{,}762$ ($3{,}054$) & $[21.282098, 21.282104]$ ($2.547$) & $\mathbf{21.282101}$, $Z=25.54$ ($3$e) & $25{,}407$/$3{,}088$, $3$e, $Z_{12}=23.22 \to \mathbf{Z_3=10.773}$ ($\lambda_3=7.64$) \\
+PSD95-PDZ3 Folding & $3{,}671$ ($3{,}479$) & $[14.215759, 14.215765]$ ($2.328$) & $\mathbf{14.215761}$, $Z=17.42$ ($2$e) & $4{,}038$/$3{,}512$, $2$e, $Z_{12}=6.24 \to \mathbf{Z_3=9.262}$ ($\lambda_3=6.59$) \\
+PSD95-PDZ3 Binding & $4{,}484$ ($3{,}683$) & $[5.841266, 5.841272]$ ($2.172$) & $\mathbf{5.841267}$, $Z=7.86$ ($2$e) & $5{,}205$/$3{,}747$, $2$e, $Z_{12}=7.75 \to Z_3=0.912$ (noise floor) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+All four full three-replicate certificates agree with their $10^{-5}$ LP brackets (Table~\ref{tab:faure}, Figure~\ref{fig:multi-atlas}a). On held-out Replicate~3, three of four Replicates-1+2-only certificates replicate ($Z = 9.26$ to $16.14$), while PSD95-PDZ3 binding sits at the finite-replicate noise floor ($Z = 0.912$). For GRB2-SH3 folding, $|\Omega| = 3{,}529$ in both columns because all $1{,}029$ wild-type and single mutants pass both filters and doubles are capped at $2{,}500$. For PSD95-PDZ3 folding, Replicate~3 yields a larger $Z$ ($9.26$) than Replicates~1+2 ($6.24$) because its two certificate edges have smaller Replicate-3 \texttt{DiMSum} standard errors (Appendix~\ref{app:faure}).
+
+\FloatBarrier
+\subsection{\texorpdfstring{Deterministic $12M_{\mathrm{total}}$ Calibration and Dyadic Site-Clustered 3D Contact Enrichment (Olson et al., 2014)}{Deterministic 12M Calibration and Dyadic Site-Clustered 3D Contact Enrichment (Olson et al., 2014)}}\label{sec:olson}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig3_multi_atlas_validation.pdf}
+  \caption{Order-$1$ results across three mutational atlases. \textbf{(a)}~Faure et al.~\cite{Fau22} certificates found on Replicates~1+2 and evaluated on held-out Replicate~3. \textbf{(b)}~3D contact enrichment in Olson et al.~\cite{Ols14} GB1 for sign-epistasis-free pairs ($Z \ge 6.88$): unadjusted Fisher odds ratios (blue circles) and dyadic site-clustered logistic odds ratios with $95\%$ CIs (green squares). \textbf{(c)}~Fraction of $523$ uncensored Tsuboyama et al.~\cite{Tsu23} folding matrices certified for zero-sign-epistasis double cancellation versus $0/523$ in the fixed-mask null.}
+  \label{fig:multi-atlas}
+\end{figure}
+
+In the $537{,}131$-genotype GB1 double-mutant ball $B_2$ of Olson et al.~\cite{Ols14}, $495{,}533$ variants are observed. That set includes $494{,}487$ valid double mutants spanning all $\binom{55}{2} = 1{,}485$ residue pairs in the 55-site GB1 numbering. Global dual extraction also recovers a four-edge unit-weight $B_2$ certificate ($\lambda_1^* \ge 16.134827$, nominal $Z = 22.6226$) balanced across all $62$ marginals ($61$ non-empty site-allele marginals plus total weight; Appendix~\ref{app:olson}).
+
+To apply Theorem~\ref{thm:stats}(1) without data-dependent denominator selection, we union-bound prior to monotonicity filtering over all $M_{\mathrm{total}} = 1{,}366{,}651{,}505$ complete observed $3\times 3$ submatrices across the $1{,}485$ pairs. Among ordered disjoint pairs $(P_u, P_v)$ of $3\times 3$ permutation matrices, every even permutation meets every odd one in at least one entry. That leaves $3\times 2 = 6$ disjoint ordered pairs of even permutations and $6$ of odd permutations ($12$ total). For each disjoint pair $(P_u, P_v)$, $P_v$ has one entry in row $r_1$ and a different entry in column $c_1$, so every cell $(r_1, c_1)$ of $P_u$ pairs uniquely with a cell $(r_2, c_2)$ of $P_v$ having $r_2 \neq r_1$ and $c_2 \neq c_1$. On sorted rows and columns, the scanner checks only this row-and-column-disjoint matching, $(r_b,c_a)\to(r_a,c_b)$, $(r_c,c_b)\to(r_b,c_c)$, $(r_a,c_c)\to(r_c,c_a)$ and its reverse; it never searches the five non-disjoint bijections.
+
+Under all $3!\times 3!\times 2 = 72$ row/column orderings and orientations, the $6$-element stabilizer generated by cyclic shifts and reversal-plus-flip leaves $72/6 = 12$ canonical oriented cycles per $3\times 3$ submatrix. Over all $12M_{\mathrm{total}} = 16{,}399{,}818{,}060$ cycles, $\Phi^{-1}(1 - 0.05/(12M_{\mathrm{total}})) = 6.877350$, so $Z \ge 6.88$ gives nominal Gaussian FWER $\le 0.0491 < 0.05$. On a matched-coverage order-$1$ additive-plus-sigmoid control with the same uncertainties, zero pairs reach $Z \ge 4.0$, $Z \ge 5.0$, or $Z \ge 6.88$ ($\max Z = 2.972$). Experimental GB1~\cite{Ols14} has $230$ pairs at $Z \ge 4.0$, $139$ at $Z \ge 5.0$, and $53$ clearing $Z \ge 6.88$ ($\max Z = 14.124$).
+
+Projecting these sign-epistasis-free pairs onto monomeric GB1 (PDB~\texttt{1PGA}~\cite{Gal94}, direct heavy-atom contact $<5\,\text{\AA}$; secondary threshold $<8\,\text{\AA}$ $C_\beta$) reveals strong 3D contact enrichment (Table~\ref{tab:olson} and Figure~\ref{fig:multi-atlas}b). Enrichment persists in both unadjusted Fisher tests and multivariable logistic regressions controlling for $\ln(N_{3\times 3}+1)$, the sum and product of the 19 non-wild-type single-mutant fitness standard deviations at sites $i$ and $j$, and sequence separation $\ln|i-j|$. Because pairs sharing a residue are dependent and unrestricted node-label Mantel shuffles ignore sequence separation~\cite{Gui13}, we pair nominal Wald tests with asymptotic dyadic (two-way site-clustered) sandwich standard errors~\cite{Faf07},
+\[
+  \hat{V}_{\mathrm{dyadic}} = H^{-1}\!\left(\sum_{k=1}^{55} g_k g_k^\top - \sum_{i<j} s_{ij} s_{ij}^\top\right) H^{-1}, \qquad g_k = \sum_{j \neq k} s_{kj}.
+\]
+This covariance matrix is positive definite across all eight models with no eigenvalue clipping (subject to finite-cluster asymptotics on 55 sites). An unrestricted $10{,}000$-permutation node-label Mantel test yields one-sided empirical $p = 2.0\times 10^{-4}$ (binary) and $1.0\times 10^{-4}$ (continuous) for non-adjacent pairs, and $p = 0.0110$ (binary) and $5.0\times 10^{-4}$ (continuous) for long-range pairs.
+
+\begin{table}[t]
+\centering
+\caption{Three-dimensional physical contact enrichment ($<5\,\text{\AA}$ heavy-atom and $<8\,\text{\AA}$ $C_\beta$ on PDB~\texttt{1PGA}~\cite{Gal94}) among strictly sign-epistasis-free double-cancellation pairs ($Z \ge 6.88$) in Olson et al.~\cite{Ols14} GB1.}
+\label{tab:olson}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.7cm} >{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}p{3.6cm} >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Pair Subset ($<5\,\text{\AA}$ heavy-atom)} & \textbf{Unadjusted $Z \ge 6.88$ \& Nominal Fisher} & \textbf{Multivariable Deconfounded Logit (Nominal)} & \textbf{Dyadic 55-Site Clustered Sandwich Inference} \\
+\midrule
+Non-adjacent ($|i-j|\ge 2$, $1{,}431$ pairs, $14.1\%$ base) & $40.0\%$ ($20/50$) vs.\ $13.2\%$ ($182/1{,}381$); $\mathbf{OR=4.39}$, $p=3.87\times 10^{-6}$ ($<8\,\text{\AA}$ $C_\beta$: $\mathrm{OR}=4.78$, $p=1.28\times 10^{-6}$) & Bin: $\mathbf{OR_{\mathrm{adj}}=2.93}$ ($[1.46, 5.90]$, $p=2.61\times 10^{-3}$). Cont.\ $\max Z$: $\mathbf{1.33/Z}$ ($z=+6.24$, $p=4.25\times 10^{-10}$) & Bin: dyadic $95\%$ CI $[1.23, 6.99]$, $z=+2.43$, $p=0.0152$ ($C_\beta$: $3.48$, $p=2.84\times 10^{-5}$). Cont.: CI $[1.15, 1.54]$, $p=1.58\times 10^{-4}$ ($C_\beta$: $1.36$, $p=2.10\times 10^{-5}$) \\
+\addlinespace
+Long-range ($|i-j|\ge 6$, $1{,}225$ pairs, $8.1\%$ base) & $29.4\%$ ($10/34$) vs.\ $7.5\%$ ($89/1{,}191$); $\mathbf{OR=5.16}$, $p=1.93\times 10^{-4}$ ($<8\,\text{\AA}$ $C_\beta$: $\mathrm{OR}=4.98$, $p=2.49\times 10^{-4}$) & Bin: $\mathbf{OR_{\mathrm{adj}}=4.25}$ ($[1.87, 9.67]$, $p=5.53\times 10^{-4}$). Cont.\ $\max Z$: $\mathbf{1.39/Z}$ ($z=+6.10$, $p=1.05\times 10^{-9}$) & Bin: dyadic $95\%$ CI $[1.62, 11.16]$, $z=+2.94$, $p=3.29\times 10^{-3}$ ($C_\beta$: $4.68$, $p=1.02\times 10^{-9}$). Cont.: CI $[1.17, 1.65]$, $p=2.01\times 10^{-4}$ ($C_\beta$: $1.38$, $p=2.12\times 10^{-5}$) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{\texorpdfstring{Partial Uncensored, $\sigma$-Weighted Natural-Domain Folding Survey (Tsuboyama et al., 2023)}{Partial Uncensored, Sigma-Weighted Natural-Domain Folding Survey (Tsuboyama et al., 2023)}}\label{sec:tsuboyama}
+
+In the processed mega-scale folding-$\Delta G$ dataset of Tsuboyama et al.~\cite{Tsu23} ($776{,}298$ rows), assay censoring occurs near $[-1, 5]\,\text{kcal/mol}$. Retaining only interior uncensored measurements with finite $-0.5 < \Delta G < 4.5\,\text{kcal/mol}$ and finite $0.01 < \mathrm{CI}_{95} \le 1.5\,\text{kcal/mol}$, with $\sigma_x = \mathrm{CI}_{95}/(2\times 1.96)$, leaves $637{,}186$ rows at median uncertainty $\sigma_x = 0.0339\,\text{kcal/mol}$. Aggregating duplicate DNA barcodes per genotype cell by median $\Delta G$ and median $\sigma_x$ and keeping residue pairs with at least $50$ uncensored double mutants and at least $60$ uncensored $20\times 20$ cells produces $523$ partial uncensored folding-$\Delta G$ matrices spanning $184$ natural domains ($167{,}227$ matrix cells and $180{,}367$ unique uncensored variants across those domains, with leading matrices carrying $259$--$399$ of $400$ cells uncensored and $M_{\mathrm{total}} = 345{,}768{,}923$ observed complete $3\times 3$ submatrices).
+
+Using the $12$-canonical-cycle count from Section~\ref{sec:olson}, we calibrate over all $725$ residue pairs in the full Tsuboyama et al.~\cite{Tsu23} double-mutant atlas before any $\Delta G$ or CI filter. That gives $M_{\mathrm{all}} = 725\times \binom{20}{3}^2 = 942{,}210{,}000$ and $12M_{\mathrm{all}} = 11{,}306{,}520{,}000$. Since $\Phi^{-1}(1 - 0.05/(12M_{\mathrm{all}})) = 6.8242$, the pre-filter cutoff is $Z \ge 6.83$, compared with $Z \ge 6.68$ over observed cells ($12M_{\mathrm{total}}$). On the same pre-filter family, $2\times 2$ sign epistasis spans $4\times 725\times \binom{20}{2}^2 = 104{,}690{,}000$ oriented $2$-cycles ($\Phi^{-1} = 6.1167$), setting the cutoff at $Z \ge 6.12$. As a separate check (not used to set the deterministic $12M_{\mathrm{all}}$ cutoff, since boundary conditioning can shift finite-sample tails), a fixed-mask additive-plus-sigmoid simulation with $\mathcal{N}(0, \sigma_x^2)$ noise on identical masks yielded $0/523$ sign-epistasis pairs at $Z \ge 5.0$ or $Z \ge 6.12$ ($\max Z = 3.58$) and $0/523$ zero-sign-epistasis double-cancellation pairs at $Z \ge 4.0$, $Z \ge 6.68$, or pre-filter $Z \ge 6.83$ ($\max Z = 2.57$).
+
+Across the $523$ experimental pairs in $184$ natural domains (Figure~\ref{fig:multi-atlas}c), $520/523$ ($99.4\%$, $\max Z = 96.68$) pass $2\times 2$ sign epistasis at $Z \ge 6.12$. For sign-epistasis-free $3\times 3$ double cancellation, $408/523$ ($78.0\%$) pass $Z \ge 4.0$, $355/523$ ($67.9\%$) pass $Z \ge 5.0$, and $271/523$ ($51.8\%$, median selected-cycle lower bound $0.188\,\text{kcal/mol}$) pass observed-cell $Z \ge 6.68$. At the strict pre-filter cutoff $Z \ge 6.83$, $261/523$ pairs ($49.9\%$) remain certified. Leading examples are \texttt{6XQC} I23:L50 ($Z = 37.19$, $359$ cells, lower bound $0.298\,\text{kcal/mol}$), \texttt{2M0X} V5:I69 ($Z = 26.55$, $259$ cells, $0.311\,\text{kcal/mol}$), and \texttt{2JTV} Q28:T50 ($Z = 20.17$, $399$ cells). Across these $261$ pairs, half the minimum gap along the top-$Z$ double-cancellation cycle (a selected-cycle lower bound on $\delta_1^*$) has median $0.189\,\text{kcal/mol}$ (IQR $[0.157, 0.236]\,\text{kcal/mol}$), reaching $0.492\,\text{kcal/mol}$ on \texttt{4HCK} W35:Y48.
+
+\section{Auditing Five Frontier Foundation Models Against Irreducible Three-Way Obstructions}\label{sec:fm}
+
+\subsection{Audit Across the Top 200 Certified GB1 Three-Cubes and 50 Random Control Cubes}\label{sec:gpu-audit}
+
+Applying Theorem~\ref{thm:fm} to fixed sequence-to-score outputs, we scored all $1{,}280$ unique 56-residue GB1 variants spanning the top $200$ $48M$-Bonferroni-certified GB1 three-cubes ($883$ unique genotypes; mean experimental $\delta_2^* = 0.4388$) plus $50$ random control cubes ($13/50$ experimentally parity-dominant, $37/50$ experimentally flattened, mean $\delta_2^* = 0.0278$) across: (i) a trained pairwise-plus-monotone neural I-spline (\texttt{MAVE-NN}/\texttt{MoCHI} class), (ii) structure-conditioned ProteinMPNN~\cite{Dau22} (\texttt{v\_48\_020} on PDB~\texttt{1PGA}~\cite{Gal94}, averaged over $12$ shared decoding orders), (iii) ESM-2~650M~\cite{Lin23}, and (iv) ESM-2~3B~\cite{Lin23}. For both ESM-2 models, the four-site conditional pseudo-log-likelihood of each variant was computed on its own mutated 56-residue sequence, masking one mutated position at a time conditioned on the other three mutated sites rather than wild-type context, so higher-order contextual coupling is permitted by construction. From Remark~\ref{rem:ties}, i.i.d.\ per-genotype random scores satisfy strict rankwise parity dominance in the matching direction on $20.0\%$ of cubes ($C_4/\binom{8}{4} = 14/70$; Table~\ref{tab:fm200} and Figure~\ref{fig:fm}a).
+
+\begin{table}[t]
+\centering
+\caption{Theorem~\ref{thm:fm} audit of fixed sequence-to-score predictors across the top $200$ certified GB1 three-cubes and $50$ random control cubes ($1{,}280$ unique GB1 variants).}
+\label{tab:fm200}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l r r r r r}
+\toprule
+\textbf{Fixed-Score Model} & \textbf{Top 200 $\rho$} & \textbf{Same-Dir Pres.} & \textbf{Opp.\ Dir} & \textbf{Flattened ($\delta_2^*=0$)} & \textbf{Ctrl 50 Flattened} \\
+\midrule
+Experimental GB1~\cite{Wu16} & $1.000$ & $200/200$ ($100\%$) & $0$ & $0/200$ ($0\%$) & $37/50$ ($13/13$ dom.) \\
+\emph{Random baseline (i.i.d.)} & \emph{$0.000$} & \emph{$40.0/200$ ($20.0\%$)} & \emph{$40.0/200$} & \emph{$120.0/200$ ($60.0\%$)} & \emph{$30.0/50$ ($60.0\%$)} \\
+Pairwise + Monotone I-Spline & $\mathbf{0.842}$ & $\mathbf{0/200}$ ($0.0\%$) & $0$ & $\mathbf{200/200}$ ($100.0\%$) & $50/50$ ($100\%$, $0/13$) \\
+ProteinMPNN (Full / 4-Site LL)~\cite{Dau22} & $0.139$ / $0.119$ & $\mathbf{0/200}$ ($0.0\%$) & $0$ & $\mathbf{200/200}$ ($100.0\%$) & $50/50$ ($100\%$, $0/13$) \\
+ESM-2~650M (4-Site Cond.\ PLL)~\cite{Lin23} & $0.084$ & $\mathbf{0/200}$ ($0.0\%$) & $0$ & $\mathbf{200/200}$ ($100.0\%$) & $49/50$ ($98\%$, $0/13$) \\
+ESM-2~3B (4-Site Cond.\ PLL)~\cite{Lin23} & $0.076$ & $\mathbf{0/200}$ ($0.0\%$) & $1$ & $\mathbf{199/200}$ ($99.5\%$) & $49/50$ ($98\%$, $0/13$) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig4_foundation_model_audit.pdf}
+  \caption{Theorem~\ref{thm:fm} audit on GB1 three-cubes. \textbf{(a)}~Share of the top $200$ certified cubes preserved in the experimental parity direction ($0/200$ for every tested model vs.\ $20.0\%$ random chance; $0/37$ disjoint cubes, $p = 2.60\times 10^{-4}$). \textbf{(b)}~Order-statistic gaps $(O_{(r)} - E_{(r)})/\mathrm{range}$ on Cube~\#1A: experiment stays positive at all four ranks ($Z = 33.75$), whereas ProteinMPNN, Boltz-2 monomer pLDDT, and Evo~2~7B each cross zero across ranks $1$--$4$, forcing $\delta_2^* = 0$ by Theorem~\ref{thm:parity}.}
+  \label{fig:fm}
+\end{figure}
+
+Because the top $200$ cubes share genotypes ($883$ unique genotypes fill $1{,}600$ corners), cube-level events are dependent under i.i.d.\ per-genotype random scores. Two calculations account for this overlap. Across $10{,}000$ i.i.d.\ random-score draws on the $883$ Top-200 genotypes, the mean same-direction count is $40.06 \pm 8.07$ ($\min = 14$, $\max = 73$) and $0/10{,}000$ draws give $0/200$ (plus-one Monte Carlo $p = 1/10{,}001 \approx 1.0\times 10^{-4}$). Greedily selecting vertex-disjoint cubes in descending $Z$-score order gives $37$ disjoint certified cubes ($296$ distinct genotypes), where independent $20.0\%$ events give exact probability $0.8^{37} = 2.60\times 10^{-4}$ for $0/37$.
+
+Across all $200$ top cubes, ProteinMPNN, ESM-2~650M, and ESM-2~3B preserve $0$ cubes in the experimental direction (and $0/13$ dominant random control cubes; the single non-flattened control cube for each ESM-2 model lies on an experimentally flattened cube). ProteinMPNN and ESM-2~650M flatten $200/200$ cubes to $\delta_2^* = 0$, while ESM-2~3B flattens $199/200$ ($99.5\%$) and reverses parity on the remaining $1/200$. By Theorem~\ref{thm:fm}(1), no non-decreasing post-hoc link aligns any of the $200$ cubes with experiment, and by Theorem~\ref{thm:fm}(2), no monotone link in either direction aligns the $199/200$--$200/200$ flattened cubes. On Cube~\#1B ($\mathrm{D40}=\mathrm{V}$, $\mathrm{V39}\in\{\mathrm{Q},\mathrm{W}\}$, $\mathrm{G41}\in\{\mathrm{C},\mathrm{G}\}$, $\mathrm{V54}\in\{\mathrm{T},\mathrm{V}\}$; $\min_r(E_{(r)}-O_{(r)})=+0.5829$, $\min_r(O_{(r)}-E_{(r)})=-2.159$), experimental \texttt{WVGV} ($y=-0.973$) is $18.8$-fold below \texttt{WVGT} ($+1.959$) and $12.6$-fold below \texttt{WVCV} ($+1.562$), whereas ProteinMPNN ($-77.62$ sum LL), ESM-2~650M ($-9.26$), and ESM-2~3B ($-9.90$) each rank \texttt{WVGV} highest in the cube.
+
+\subsection{Multi-Modal Audit (ProteinMPNN, Boltz-2, Evo 2 7B) on Tied \#1 Triad Cube \#1A}\label{sec:multimodal}
+
+We scored wild-type \texttt{VDGV} and all eight genotypes of tied \#1 Cube~\#1A ($\mathrm{D40}=\mathrm{V}$, $\mathrm{V39}\in\{\mathrm{Q},\mathrm{W}\}$, $\mathrm{G41}\in\{\mathrm{C},\mathrm{G}\}$, $\mathrm{V54}\in\{\mathrm{I},\mathrm{T}\}$) across nine scalar likelihood and confidence heads plus two single-draw geometric coordinate metrics. Three model families were tested: ProteinMPNN~\cite{Dau22} (PDB~\texttt{1PGA} full-chain 16-seed mean LL per residue), Boltz-2~\cite{Pas25} (56-residue monomer and $206+56$-residue GB1--IgG1-Fc complex predictions), and Evo~2~7B~\cite{Bri26} on the native 168-nt Streptococcal Protein~G~B1 coding sequence (\texttt{M13825}/\texttt{X06173}). Table~\ref{tab:multimodal} and Figure~\ref{fig:fm}b summarize the outcomes.
+
+\begin{table}[t]
+\centering
+\caption{Multi-modal audit on tied \#1 GB1 Cube~\#1A ($\mathrm{D40}=\mathrm{V}$, $\{\mathrm{Q},\mathrm{W}\}\times\{\mathrm{C},\mathrm{G}\}\times\{\mathrm{I},\mathrm{T}\}$).}
+\label{tab:multimodal}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.3cm} r r r >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Engine \& Metric on Cube \#1A} & \textbf{$\delta_2^*$} & \textbf{$\min(O_{(r)}-E_{(r)})$} & \textbf{$\min(E_{(r)}-O_{(r)})$} & \textbf{Theorem~\ref{thm:fm} Verdict} \\
+\midrule
+Experimental GB1 (log-enrichment)~\cite{Wu16} & $\mathbf{0.2915}$ ($Z=33.75$) & $\mathbf{+0.5829}$ & $-2.780$ & Strict dominance ($O>E$) \\
+ProteinMPNN (\texttt{1PGA} mean LL, 16 seeds)~\cite{Dau22} & $\mathbf{0.000000}$ & $-0.00647$ & $-0.00340$ & Flattened (scalar head) \\
+Boltz-2 Monomer (\texttt{conf} / \texttt{pTM} / \texttt{pLDDT})~\cite{Pas25} & $\mathbf{0.000000}$ (all 3) & $-1.460$ to $-0.0211$ & $-1.230$ to $-0.0109$ & Flattened (all 3 scalar heads) \\
+Boltz-2 IgG1-Fc Complex (4 scalar heads)~\cite{Pas25} & $\mathbf{0.000000}$ (all 4) & $-0.930$ to $-0.0398$ & $-0.840$ to $-0.0219$ & Flattened (all 4 scalar heads) \\
+Evo~2~7B (168-nt CDS total LL)~\cite{Bri26} & $\mathbf{0.000000}$ & $-0.6081$ & $-0.3566$ & Flattened (scalar head) \\
+\midrule
+\emph{1-draw geom.\ \#1:} Boltz-2 Mono $C_\alpha$ RMSD (\AA) & $0.0700$ & $-1.506$ & $+0.140$ & $E>O$ (matches exp.\ under non-inc.\ $h$) \\
+\emph{1-draw geom.\ \#2:} Boltz-2 Fc Lig.\ RMSD (\AA) & $0.5900$ & $-23.31$ & $+1.180$ & Un-docked 1-draw variance ($\mathrm{WT}=17.52\,\text{\AA}$) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+All nine scalar likelihood and confidence heads yield $\delta_2^* = 0.000000$ on Cube~\#1A: ProteinMPNN ranks the 115-fold-crashed variant \texttt{WVGI} ($-1.313$) first in the cube, Boltz-2 monomer pLDDT also ranks \texttt{WVGI} ($91.28$) first, and Evo~2~7B places \texttt{WVGI} ($-198.42$) above \texttt{WVGT} ($-199.02$) and \texttt{WVCI} ($-202.86$).
+
+For the two single-draw coordinate metrics, monomer backbone RMSD gives larger distortion on \texttt{WVGI} ($3.192\,\text{\AA}$) and \texttt{WVCT} ($2.244\,\text{\AA}$) than on \texttt{QVGI} ($0.332\,\text{\AA}$) and \texttt{WVGT} ($0.526\,\text{\AA}$):
+\[
+  \delta_2^*(\text{Boltz-2 monomer } C_\alpha\text{ RMSD}) = 0.0700\,\text{\AA} \qquad (E > O).
+\]
+Because larger RMSD implies weaker binding (a non-increasing link), the monomer backbone geometry tracks the experimental parity order while all Boltz-2 scalar confidence heads flatten the margin to zero. In the complex predictions, single-sequence Boltz-2 without paired MSAs did not dock GB1 at the \texttt{1FCC} interface: wild-type \texttt{VDGV} gave $\mathrm{ipTM} = 0.1634$ and ligand $C_\alpha$ RMSD $= 17.52\,\text{\AA}$, with mutant RMSDs between $13.38$ and $45.75\,\text{\AA}$. The complex RMSD value ($\delta_2^* = 0.5900\,\text{\AA}$) thus reflects undocked pose scatter rather than interface contacts, and Boltz-2's affinity head is limited to small-molecule ligands.
+
+\section{Data Availability}\label{sec:repro}
+
+Every experimental dataset used in this paper is public: protein structures are archived as PDB~\texttt{1PGA}~\cite{Gal94} and PDB~\texttt{1FCC}~\cite{Sau95}, while mutational measurements come from Wu et al.~\cite{Wu16} (GB1 combinatorial library), Faure et al.~\cite{Fau22} (\texttt{ddPCA}, NCBI GEO~\texttt{GSE184042}), Olson et al.~\cite{Ols14} (GB1 double mutants), and Tsuboyama et al.~\cite{Tsu23} (folding-$\Delta G$ atlas, Zenodo~\texttt{7992926}). Appendix~\ref{app:certs} prints the exact counts and $(y,\sigma)$ entries needed to verify every integer-weight certificate by rational arithmetic, and the companion data package holds the analysis scripts and archived model scores.
+
+\section{Discussion}\label{sec:discussion}
+
+The duality results in Section~\ref{sec:theory} replace parametric link fitting with finite integer-weight certificates that rule out all monotone scalar-latent models of order $\le k$ simultaneously. In Wu et al.'s GB1 dataset, $4{,}839$ binary three-cubes exceed the nominal Poisson $48M$-Bonferroni cutoff ($Z \ge 6.90$), with $534$, $94$, and $15$ surviving $2\times$, $3\times$, and $4\times$ uniform SE inflation and $33$ and $2$ surviving log-ratio SD floors of $0.141$ and $0.200$. Global dual extraction finds the non-axis-aligned coupled-swap cycle $\mathcal{C}_2^*$ ($\lambda_2^* \ge 30.438101$, nominal $Z = 43.00$). In the three-replicate GRB2-SH3 and PSD95-PDZ3 assays, order-$1$ certificates extracted from Replicates~1 and~2 alone replicate on held-out Replicate~3 ($Z = 9.26$--$16.14$ in three of four assays). Sign-epistasis-free double cancellation clears deterministic pre-filter $12M_{\mathrm{all}}$-Bonferroni in $49.9\%$ ($261/523$ folding matrices across $184$ domains, median lower bound $0.189\,\text{kcal/mol}$) of uncensored single-trait natural folding pairs and is enriched for 3D physical contacts in GB1 under dyadic site-clustered regression (long-range $\mathrm{OR}_{\mathrm{adj}} = 4.25$, $p = 3.29\times 10^{-3}$). In contrast, fixed scalar heads of ProteinMPNN, ESM-2~650M, and ESM-2~3B flatten $99.5\%$--$100\%$ of the top $200$ certified GB1 three-way cubes ($0/200$ preserved; $0/37$ disjoint cubes), and all nine archived scalar heads of ProteinMPNN, Boltz-2, and Evo~2~7B flatten the top $33.75\sigma$ GB1 triad to $\delta_2^* = 0$.
+
+\needspace{7\baselineskip}
+\subsection{Limitations}
+
+Two caveats apply to the interpretation of our certificates. First, ruling out every scalar-latent curve $y = g(\phi_{\le k})$ still permits a multi-trait monotone map $y = G(\phi_1, \phi_2)$ (Remark~\ref{rem:scope}). Coupled folding-and-binding assays (Wu et al.\ GB1 and GRB2-SH3 binding) admit that route, while single-trait folding assays (Tsuboyama et al.~\cite{Tsu23}; GRB2 and PSD95 folding) probe a single free energy directly.
+
+Second, Wu et al.~\cite{Wu16} provide one biological replicate, so Haldane--Anscombe $Z$-scores and Poisson-thinning splits are nominal under Poisson noise; we pair them with overdispersion sweeps and three-replicate biological tests (Section~\ref{sec:faure}). In addition, Theorem~\ref{thm:duality} uses normalized $\ell_\infty$ error rather than $\ell_2$ variance, Theorem~\ref{thm:lp} uses floating-point dual simplex for upper brackets while every lower bound is an exact rational identity, and Section~\ref{sec:fm} evaluates fixed untuned scalar heads and single-sequence co-folding without multi-sample ensembles or supervised higher-order fine-tuning.
+
+\subsection{Open Questions and Conjectures}
+
+\begin{openquestion}[Multi-Trait Monotone Duality and Non-Axis-Aligned Obstructions]\label{oq:multitrait}
+On the top $1{,}500$ GB1 variants, order-$2$ LP extraction uncovers the coupled-swap cycle $\mathcal{C}_2^*$ on $(\mathrm{D40}, \mathrm{V54})$, whereas Remark~\ref{rem:scope} shows a two-trait monotone function $G(\phi_1, \phi_2)$ of additive traits with $\delta_2^* > 0$. Which finite combinatorial certificates test \emph{structured or bounded-range two-trait} coordinate-wise monotone models $y = G(\phi_1, \phi_2)$ ($\phi_1, \phi_2 \in \Hle{k}$)? And which minimal-support extreme rays of $\Hle{k}(\mathcal{A}^L)^\perp$ exist beyond axis-aligned and block-embedded cubes?
+\end{openquestion}
+
+\begin{openquestion}[Computational Complexity of Exact $\ell_2$ Monotone-Global-Epistasis Projection]\label{oq:l2}
+Linear programming solves the weighted $\ell_\infty$ problem over $(g \in \Gnd, \phi \in \Hle{k}(\Omega))$ in polynomial time (Theorems~\ref{thm:duality}--\ref{thm:lp}). Does the $\ell_2$ counterpart
+\[
+  \inf_{g \in \Gnd,\; \phi \in \Hle{k}(\Omega)} \|y - g(\phi)\|_2
+\]
+have a polynomial-time algorithm or tight semidefinite relaxation on $\Omega \subseteq \mathcal{A}^L$, or is it NP-hard already for $k \ge 1$?
+\end{openquestion}
+
+\begin{conjecture}[Order-$3$ Parity Margins in Monomeric Globular Cores]\label{conj:order3}
+In GB1, an exhaustive scan of $4{,}070{,}412$ binary four-cubes over the top $10$ alleles per site found no hits at $Z \ge 4.0$, alongside $4{,}839$ nominal $48M$-Bonferroni three-way cubes. For monomeric globular domains lacking multi-subunit allostery, we expect order-$k$ scalar-latent parity margins to decay rapidly for $k \ge 3$, while cooperative oligomeric enzymes and multi-ligand complexes should exhibit certified $\lambda_3^* > 0$ obstructions at moderate library depth.
+\end{conjecture}
+
+\begin{openquestion}[Three-Way Flattening in Protein Foundation Models]\label{oq:fm}
+ProteinMPNN, ESM-2~650M, and ESM-2~3B scalar heads flatten $99.5\%$--$100\%$ of the top $200$ certified GB1 three-cubes ($\delta_2^* = 0$), and all nine scalar heads across ProteinMPNN, Boltz-2, and Evo~2~7B flatten Cube~\#1A even though single-draw Boltz-2 monomer coordinates reproduce the backbone shift (\texttt{WVGI} $= 3.19\,\text{\AA}$). Whether multi-sample side-chain relaxation, joint structure-sequence diffusion scoring, or parity-contrastive fine-tuning can restore $\delta_2^*(s_{\mathrm{FM}}) > 0$ on held-out three-way cubes without harming global folding accuracy remains open.
+\end{openquestion}
+
+\newpage
+\appendix
+\section{Complete Exact Finite Integer-Weight Certificates}\label{app:certs}
+
+For all Wu et al.~\cite{Wu16} GB1 certificates below, exact raw integer sequencing counts $(n_{\mathrm{in}}, n_{\mathrm{sel}})$ are listed so $y = \ln\frac{n_{\mathrm{sel}}+0.5}{n_{\mathrm{in}}+0.5}$ and $\sigma = \sqrt{(n_{\mathrm{sel}}+0.5)^{-1}+(n_{\mathrm{in}}+0.5)^{-1}}$ are reproducible to arbitrary precision alongside 10-significant-digit values. For all Faure et al.~\cite{Fau22} and Olson et al.~\cite{Ols14} certificates, 10-significant-digit $(y, \sigma)$ entries are listed directly so reported $\lambda_e$ and $Z_e$ values reproduce to 6--10 significant digits (and all bottleneck $\lambda$ and $Z$ values reproduce to full reported precision).
+
+\subsection{\texorpdfstring{Wu et al.\ (2016) GB1 --- Global Order-2 Coupled-Swap Certificate $\mathcal{C}_2^*$}{Wu et al. (2016) GB1 - Global Order-2 Coupled-Swap Certificate C2*}}\label{app:c2}
+Four unit-weight edges, exact $0/1$ balance across all $31$ $\le 2$-site marginals ($30$ non-empty marginals plus total weight), exact lower bound $\lambda_2^* \ge 30.438101$, nominal $Z = 42.996463$:
+
+\begin{center}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{rr lrr rr lrr rr rr}
+\toprule
+\# & $w$ & $u$ & $n_{\mathrm{in}}$ & $n_{\mathrm{sel}}$ & $y_u$ & $\sigma_u$ & $v$ & $n_{\mathrm{in}}$ & $n_{\mathrm{sel}}$ & $y_v$ & $\sigma_v$ & $\lambda_e$ & $Z_e$ \\
+\midrule
+1 & 1 & \texttt{WSGV} & 9292 & 3838 & $-0.8841259579$ & $0.01918676884$ & \texttt{LVFS} & 3832 & 5399 & $0.3427890249$ & $0.02112175707$ & $30.43810100$ & $42.99646266$ \\
+2 & 1 & \texttt{WVFS} & 7831 & 24071 & $1.122874506$ & $0.01300893396$ & \texttt{LSGV} & 3609 & 29860 & $2.112967278$ & $0.01762202428$ & $32.32327128$ & $45.20226584$ \\
+3 & 1 & \texttt{LVGS} & 4014 & 11866 & $1.083806498$ & $0.01825836438$ & \texttt{WVGS} & 14591 & 103348 & $1.957667605$ & $0.008843588029$ & $32.24347435$ & $43.07416872$ \\
+4 & 1 & \texttt{LSFV} & 3270 & 18054 & $1.708452083$ & $0.01900398638$ & \texttt{WSFV} & 3395 & 65246 & $2.955721379$ & $0.01760210013$ & $34.07272986$ & $48.15082002$ \\
+\bottomrule
+\end{tabular}}
+\end{center}
+
+\subsection{\texorpdfstring{Wu et al.\ (2016) GB1 --- Zero-Sign-Epistasis Double-Cancellation Certificate $\mathcal{C}_{\mathrm{DC}}$}{Wu et al. (2016) GB1 - Zero-Sign-Epistasis Double-Cancellation Certificate CDC}}\label{app:dc}
+Three unit-weight edges on strictly row- and column-monotone $3\times 3$ submatrix $\texttt{W\{G,L,R\}L\{P,V,A\}}$, exact $0/1$ balance across all $9$ marginals ($8$ non-empty marginals plus total weight), exact lower bound $\lambda_1^* \ge 25.19437523$, nominal $Z = 35.56483084$:
+
+\begin{center}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{rr lrr rr lrr rr rr}
+\toprule
+\# & $w$ & $u$ & $n_{\mathrm{in}}$ & $n_{\mathrm{sel}}$ & $y_u$ & $\sigma_u$ & $v$ & $n_{\mathrm{in}}$ & $n_{\mathrm{sel}}$ & $y_v$ & $\sigma_v$ & $\lambda_e$ & $Z_e$ \\
+\midrule
+1 & 1 & \texttt{WGLV} & 8335 & 2464 & $-1.218534555$ & $0.02292881650$ & \texttt{WLLP} & 9293 & 8701 & $-0.06581980647$ & $0.01491726523$ & $30.45796807$ & $42.14023100$ \\
+2 & 1 & \texttt{WLLA} & 9949 & 70415 & $1.956891111$ & $0.01071022791$ & \texttt{WRLV} & 6284 & 94427 & $2.709746060$ & $0.01302734753$ & $31.71574750$ & $44.64066537$ \\
+3 & 1 & \texttt{WRLP} & 9632 & 39459 & $1.410132032$ & $0.01136475467$ & \texttt{WGLA} & 11276 & 79261 & $1.950031598$ & $0.01006461445$ & $25.19437523$ & $35.56483084$ \\
+\bottomrule
+\end{tabular}}
+\end{center}
+
+\subsection{\texorpdfstring{Wu et al.\ (2016) GB1 --- Global Order-1 Certificate $\mathcal{C}_1^*$ (All 18 Edges)}{Wu et al. (2016) GB1 - Global Order-1 Certificate C1* (All 18 Edges)}}\label{app:c1}
+Eighteen integer-weight edges, total weight $189$, exact $0/1$ balance across all $23$ marginals ($22$ non-empty site-allele marginals plus total weight), exact lower bound $\lambda_1^* \ge 99.23334531$, nominal $Z = 126.5407801$:
+
+\begin{center}
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{rr lrr rr lrr rr rr}
+\toprule
+\# & $w$ & $u$ & $n_{\mathrm{in}}$ & $n_{\mathrm{sel}}$ & $y_u$ & $\sigma_u$ & $v$ & $n_{\mathrm{in}}$ & $n_{\mathrm{sel}}$ & $y_v$ & $\sigma_v$ & $\lambda_e$ & $Z_e$ \\
+\midrule
+1 & 65 & \texttt{WVLL} & 16337 & 1906 & $-2.148193979$ & $0.02420186459$ & \texttt{RVGL} & 18395 & 55169 & $1.098304195$ & $0.008513934355$ & $99.23334531$ & $126.5407801$ \\
+2 & 8 & \texttt{WGGT} & 14692 & 3084 & $-1.560947590$ & $0.01980564540$ & \texttt{WDLG} & 2688 & 30280 & $2.421520524$ & $0.02012409440$ & $99.73689119$ & $141.0447787$ \\
+3 & 9 & \texttt{WGGT} & 14692 & 3084 & $-1.560947590$ & $0.01980564540$ & \texttt{LALT} & 2550 & 30725 & $2.488803510$ & $0.02060646114$ & $100.2113338$ & $141.6924101$ \\
+4 & 8 & \texttt{RVGA} & 13693 & 4553 & $-1.101025100$ & $0.01710668398$ & \texttt{VSAA} & 1831 & 36382 & $2.988952587$ & $0.02394757373$ & $99.62371540$ & $138.9730761$ \\
+5 & 1 & \texttt{RVGA} & 13693 & 4553 & $-1.101025100$ & $0.01710668398$ & \texttt{LSFA} & 5303 & 46103 & $2.162521889$ & $0.01449982949$ & $103.2555202$ & $145.5311945$ \\
+6 & 5 & \texttt{RVGA} & 13693 & 4553 & $-1.101025100$ & $0.01710668398$ & \texttt{WSGS} & 14914 & 78544 & $1.661331449$ & $0.008931992011$ & $106.0866747$ & $143.1409023$ \\
+7 & 10 & \texttt{RVGA} & 13693 & 4553 & $-1.101025100$ & $0.01710668398$ & \texttt{WAFV} & 2625 & 46747 & $2.879489424$ & $0.02005670339$ & $107.1084959$ & $150.9993007$ \\
+8 & 11 & \texttt{RVGA} & 13693 & 4553 & $-1.101025100$ & $0.01710668398$ & \texttt{WGLA} & 11276 & 79261 & $1.950031598$ & $0.01006461445$ & $112.2896908$ & $153.7226769$ \\
+9 & 14 & \texttt{RALT} & 10051 & 2774 & $-1.287251326$ & $0.02144558091$ & \texttt{WGLA} & 11276 & 79261 & $1.950031598$ & $0.01006461445$ & $102.7376342$ & $136.6526904$ \\
+10 & 5 & \texttt{RAGA} & 8762 & 2287 & $-1.343021734$ & $0.02347937716$ & \texttt{WRGS} & 13217 & 90443 & $1.923183637$ & $0.009312029804$ & $99.60552699$ & $129.3108105$ \\
+11 & 2 & \texttt{WSGV} & 9292 & 3838 & $-0.8841259579$ & $0.01918676884$ & \texttt{WLLT} & 9835 & 82571 & $2.127666295$ & $0.01066692219$ & $100.8850882$ & $137.1954290$ \\
+12 & 6 & \texttt{WRAT} & 8416 & 2557 & $-1.191163846$ & $0.02257921780$ & \texttt{WLLT} & 9835 & 82571 & $2.127666295$ & $0.01066692219$ & $99.82602919$ & $132.9016807$ \\
+13 & 8 & \texttt{WGCT} & 7345 & 1924 & $-1.339421687$ & $0.02560767963$ & \texttt{WVAA} & 10502 & 103053 & $2.283634947$ & $0.01024300359$ & $101.0596259$ & $131.3639805$ \\
+14 & 8 & \texttt{WLGG} & 5825 & 2010 & $-1.063861385$ & $0.02586595821$ & \texttt{WSCA} & 5769 & 101522 & $2.867695027$ & $0.01353422617$ & $99.78522877$ & $134.6752740$ \\
+15 & 8 & \texttt{VDGV} & 92735 & 338346 & $1.294319163$ & $0.003706603158$ & \texttt{WVLT} & 15187 & 211922 & $2.635747921$ & $0.008400138542$ & $110.8001468$ & $146.1001444$ \\
+16 & 10 & \texttt{LSFS} & 5345 & 3131 & $-0.5347429625$ & $0.02250353352$ & \texttt{WVLT} & 15187 & 211922 & $2.635747921$ & $0.008400138542$ & $102.5926912$ & $131.9925396$ \\
+17 & 10 & \texttt{RSAA} & 5932 & 5016 & $-0.1677132299$ & $0.01918085429$ & \texttt{WVLT} & 15187 & 211922 & $2.635747921$ & $0.008400138542$ & $101.6446786$ & $133.8831244$ \\
+18 & 1 & \texttt{RVFT} & 5753 & 5795 & $0.007273389065$ & $0.01861061294$ & \texttt{WRLT} & 9631 & 180758 & $2.932122909$ & $0.01045744859$ & $100.6207283$ & $137.0117297$ \\
+\bottomrule
+\end{tabular}}
+\end{center}
+
+\subsection{Faure et al.\ (2022) Three-Replicate ddPCA --- Order-1 Certificates}\label{app:faure}
+{\raggedright Every edge below carries weight $w = 1$ and exact $0/1$ balance across all sequence positions (mutations relative to wild-type \texttt{TYVQALFDFD}\allowbreak\texttt{PQEDGELGFR}\allowbreak\texttt{RGDFIHVMDN}\allowbreak\texttt{SDPNWWKGAC}\allowbreak\texttt{HGQTGMFPRN}\allowbreak\texttt{YVTPVN*} for GRB2-SH3 and \texttt{PRRIVIHRGS}\allowbreak\texttt{TGLGFNIVGG}\allowbreak\texttt{EDGEGIFISF}\allowbreak\texttt{ILAGGPADLS}\allowbreak\texttt{GELRKGDQIL}\allowbreak\texttt{SVNGVDLRNA}\allowbreak\texttt{SHEQAAIALK}\allowbreak\texttt{NAGQTVTIIA}\allowbreak\texttt{QYKP*} for PSD95-PDZ3).\par}
+
+\medskip\noindent\textbf{1. GRB2-SH3 Binding:} Full 3-Rep ($\lambda = 21.28210105$, $Z = 25.54423779$) and Strict Reps~1+2 $\to$ Held-Out Rep~3 ($\lambda_{12} = 19.43259132$, $Z_{12} = 23.21668695$; $\lambda_3 = 7.643756225$, $Z_3 = 10.77279295$):
+\begin{center}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{ll rrrrrr}
+\toprule
+Edge ($u \to v$) & Split & $y_u$ & $\sigma_u$ & $y_v$ & $\sigma_v$ & $\lambda_e$ & $Z_e$ \\
+\midrule
+\texttt{(W35R) -> (W35R,Q43H)} & Full 3-Rep & $-0.8184845032$ & $0.004944001708$ & $-0.07739845141$ & $0.02858750294$ & $22.10118691$ & $25.54423779$ \\
+\texttt{(K37T,V55E) -> (V55E)} & Full 3-Rep & $-0.4830950057$ & $0.01569805177$ & $-0.04752505082$ & $0.004087826653$ & $22.01418333$ & $26.85129130$ \\
+\texttt{(Q43H) -> (K37T)} & Full 3-Rep & $-0.01324773188$ & $0.003947355122$ & $0.1597999767$ & $0.004183783257$ & $21.28210105$ & $30.08472084$ \\
+\midrule
+\texttt{(W35R) -> (W35R,Q43H)} & Reps 1+2 & $-0.8189829276$ & $0.005434807739$ & $-0.04692381675$ & $0.03280737794$ & $20.18868769$ & $23.21668695$ \\
+\texttt{(W35R) -> (W35R,Q43H)} & Rep 3 & $-0.8160928451$ & $0.01190512837$ & $-0.1735285097$ & $0.05826823599$ & $9.156812436$ & $10.80448411$ \\
+\texttt{(K37T,V55E) -> (V55E)} & Reps 1+2 & $-0.4718909605$ & $0.01744390150$ & $-0.04778171785$ & $0.004380735043$ & $19.43259132$ & $23.58053521$ \\
+\texttt{(K37T,V55E) -> (V55E)} & Rep 3 & $-0.5308129149$ & $0.03599953598$ & $-0.04579597691$ & $0.01137021623$ & $10.23895873$ & $12.84729283$ \\
+\texttt{(Q43H) -> (K37T)} & Reps 1+2 & $-0.01600559988$ & $0.004320994241$ & $0.1593920382$ & $0.004493817854$ & $19.89806145$ & $28.13469588$ \\
+\texttt{(Q43H) -> (K37T)} & Rep 3 & $0.0006618705546$ & $0.009704078656$ & $0.1624541132$ & $0.01146250984$ & $7.643756225$ & $10.77279295$ \\
+\bottomrule
+\end{tabular}}
+\end{center}
+
+\medskip\noindent\textbf{2. GRB2-SH3 Folding:} Full 3-Rep ($6$ edges, $\lambda = 21.88210256$, $Z = 28.19091179$) and Strict Reps~1+2 $\to$ Held-Out Rep~3 ($2$ edges, $\lambda_{12} = 16.32893965$, $Z_{12} = 20.45013529$; $\lambda_3 = 13.09788556$, $Z_3 = 16.13997676$):
+\begin{center}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{ll rrrrrr}
+\toprule
+Edge ($u \to v$) & Split & $y_u$ & $\sigma_u$ & $y_v$ & $\sigma_v$ & $\lambda_e$ & $Z_e$ \\
+\midrule
+\texttt{(R21G,Q43W) -> (Q4G,R21L)} & Full 3-Rep & $-1.189676233$ & $0.01319055211$ & $-0.2481566516$ & $0.02983637269$ & $21.88210256$ & $28.86142500$ \\
+\texttt{(Q4G) -> (P11L,W36G)} & Full 3-Rep & $-1.062351807$ & $0.008799504590$ & $-0.1169924916$ & $0.03235908581$ & $22.96869999$ & $28.19091179$ \\
+\texttt{(R20C,Y51S) -> (Q43W)} & Full 3-Rep & $-1.066362241$ & $0.01333860195$ & $-0.5506650877$ & $0.008971682523$ & $23.11477267$ & $32.08046019$ \\
+\texttt{(W36G) -> (R21G)} & Full 3-Rep & $-0.8961641809$ & $0.008964771143$ & $-0.5432156619$ & $0.006481305174$ & $22.85036742$ & $31.90553329$ \\
+\texttt{(P11L) -> (R20C)} & Full 3-Rep & $-0.8117580033$ & $0.01216873845$ & $-0.2798443257$ & $0.01064116212$ & $23.31942114$ & $32.90493545$ \\
+\texttt{(R21L) -> (Y51S)} & Full 3-Rep & $-0.5683522499$ & $0.006324805468$ & $-0.2123218992$ & $0.006521878329$ & $27.71379419$ & $39.18861281$ \\
+\midrule
+\texttt{(Q4G) -> (Q4G,R21L)} & Reps 1+2 & $-1.055794108$ & $0.01210570793$ & $-0.2090570128$ & $0.03929653277$ & $16.47277100$ & $20.59239584$ \\
+\texttt{(Q4G) -> (Q4G,R21L)} & Rep 3 & $-1.069698363$ & $0.01281316268$ & $-0.3013774638$ & $0.04584675575$ & $13.09788556$ & $16.13997676$ \\
+\texttt{(R21L,Q43V) -> (Q43V)} & Reps 1+2 & $-0.6613481465$ & $0.03088939262$ & $0.0003539873266$ & $0.009633883711$ & $16.32893965$ & $20.45013529$ \\
+\texttt{(R21L,Q43V) -> (Q43V)} & Rep 3 & $-0.6917279074$ & $0.04029360242$ & $0.01560172880$ & $0.008589648341$ & $14.46977493$ & $17.16861756$ \\
+\bottomrule
+\end{tabular}}
+\end{center}
+
+\medskip\noindent\textbf{3. PSD95-PDZ3 Folding:} Full 3-Rep ($2$ edges, $\lambda = 14.21576131$, $Z = 17.41881732$) and Strict Reps~1+2 $\to$ Held-Out Rep~3 ($2$ edges, $\lambda_{12} = 4.467660620$, $Z_{12} = 6.236299516$; $\lambda_3 = 6.590144292$, $Z_3 = 9.261727857$):
+\begin{center}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{ll rrrrrr}
+\toprule
+Edge ($u \to v$) & Split & $y_u$ & $\sigma_u$ & $y_v$ & $\sigma_v$ & $\lambda_e$ & $Z_e$ \\
+\midrule
+\texttt{(G14V) -> (V5R,G14V)} & Full 3-Rep & $-1.114417402$ & $0.007877844175$ & $-0.5858272467$ & $0.02930554291$ & $14.21576131$ & $17.41881732$ \\
+\texttt{(V5R) -> WT} & Full 3-Rep & $-0.1189373724$ & $0.004299290672$ & $0.04593911749$ & $0.003873265560$ & $20.17440874$ & $28.49223623$ \\
+\midrule
+\texttt{(G14V) -> (V5R,G14V)} & Reps 1+2 & $-1.135880350$ & $0.05953960081$ & $-0.6295732516$ & $0.05192368006$ & $4.542362070$ & $6.408933868$ \\
+\texttt{(G14V) -> (V5R,G14V)} & Rep 3 & $-1.114034963$ & $0.007947720311$ & $-0.5653784004$ & $0.03550018944$ & $12.62791617$ & $15.08169446$ \\
+\texttt{(V5R,F27L) -> (F27L)} & Reps 1+2 & $-0.8110985305$ & $0.08699519673$ & $-0.1424991454$ & $0.06265793092$ & $4.467660620$ & $6.236299516$ \\
+\texttt{(V5R,F27L) -> (F27L)} & Rep 3 & $-0.8407829288$ & $0.05689910393$ & $-0.1665086328$ & $0.04541645491$ & $6.590144292$ & $9.261727857$ \\
+\bottomrule
+\end{tabular}}
+\end{center}
+
+\medskip\noindent\textbf{4. PSD95-PDZ3 Binding:} Full 3-Rep ($2$ edges, $\lambda = 5.841267389$, $Z = 7.856555463$) and Strict Reps~1+2 $\to$ Held-Out Rep~3 ($2$ edges, $\lambda_{12} = 5.762674004$, $Z_{12} = 7.745871537$; $\lambda_3 = 0.6471955641$, $Z_3 = 0.9115581909$):
+\begin{center}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{ll rrrrrr}
+\toprule
+Edge ($u \to v$) & Split & $y_u$ & $\sigma_u$ & $y_v$ & $\sigma_v$ & $\lambda_e$ & $Z_e$ \\
+\midrule
+\texttt{(I49L) -> (S10I,I49L)} & Full 3-Rep & $-0.1111676394$ & $0.003510818339$ & $-0.05041418187$ & $0.006889913813$ & $5.841267389$ & $7.856555463$ \\
+\texttt{(S10I) -> WT} & Full 3-Rep & $-0.04757348367$ & $0.003455362308$ & $0.01612420496$ & $0.003204499466$ & $9.564416018$ & $13.51654115$ \\
+\midrule
+\texttt{(I49L) -> (S10I,I49L)} & Reps 1+2 & $-0.1113839030$ & $0.003520942188$ & $-0.05108040185$ & $0.006943557642$ & $5.762674004$ & $7.745871537$ \\
+\texttt{(I49L) -> (S10I,I49L)} & Rep 3 & $-0.07372294020$ & $0.04633000759$ & $-0.007796062540$ & $0.05553545830$ & $0.6471955641$ & $0.9115581909$ \\
+\texttt{(S10I) -> WT} & Reps 1+2 & $-0.04744692456$ & $0.003459290250$ & $0.004701236589$ & $0.003207632818$ & $7.821923500$ & $11.05399774$ \\
+\texttt{(S10I) -> WT} & Rep 3 & $-0.1032081063$ & $0.07252919634$ & $0.03359098234$ & $0.07251686557$ & $0.9431423842$ & $1.333804746$ \\
+\bottomrule
+\end{tabular}}
+\end{center}
+
+\needspace{8\baselineskip}
+\subsection{\texorpdfstring{Olson, Wu \& Sun (2014) GB1 $B_2$ --- Global 55-Site Order-1 Certificate}{Olson, Wu and Sun (2014) GB1 B2 - Global 55-Site Order-1 Certificate}}\label{app:olson}
+Four unit-weight edges (mutations on 55-aa Olson numbering relative to \texttt{QYKLILNGKT}\allowbreak\texttt{LKGETTTEAV}\allowbreak\texttt{DAATAEKVFK}\allowbreak\texttt{QYANDNGVDG}\allowbreak\texttt{EWTYDDATKT}\allowbreak\texttt{FTVTE}), exact $0/1$ balance across all $62$ marginals ($61$ non-empty site-allele marginals plus total weight), exact lower bound $\lambda_1^* \ge 16.13482729$, nominal $Z = 22.62255232$:
+
+\begin{center}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{rr l rrrrrr}
+\toprule
+\# & $w$ & Edge ($u \to v$) & $y_u$ & $\sigma_u$ & $y_v$ & $\sigma_v$ & $\lambda_e$ & $Z_e$ \\
+\midrule
+1 & 1 & \texttt{(G13L) -> (G8T,L11G)} & $-1.956508624$ & $0.02036377023$ & $-1.050626300$ & $0.02405316662$ & $20.39497518$ & $28.74386277$ \\
+2 & 1 & \texttt{(L11G) -> (G13L,E41I)} & $-1.688562972$ & $0.01921964959$ & $-0.9877029510$ & $0.02287176575$ & $16.65090175$ & $23.45978944$ \\
+3 & 1 & \texttt{(D45L,T50G) -> (T50G)} & $-0.6565092184$ & $0.02477357688$ & $0.04985234167$ & $0.01900511051$ & $16.13482729$ & $22.62255232$ \\
+4 & 1 & \texttt{(G8T,E41I) -> (D45L)} & $-0.5394955088$ & $0.02297863582$ & $0.2072827139$ & $0.01873423693$ & $17.90282408$ & $25.18835707$ \\
+\bottomrule
+\end{tabular}}
+\end{center}
+
+\section*{Acknowledgments}
+This work was done overwhelmingly by AI models, steered by the author, variously using Anthropic's Claude, OpenAI's ChatGPT and Google's Gemini. The author stands behind every result and claim in this paper and assumes full responsibility for its correctness.
+
+\begingroup\raggedright
+\begin{thebibliography}{Sau95}
+
+\bibitem[Asp94]{Asp94}
+J.~Aspnes, R.~Beigel, M.~Furst, and S.~Rudich,
+\emph{The expressive power of voting polynomials},
+Combinatorica \textbf{14} (1994), no.~2, 135--148.
+
+\bibitem[Bee07]{Bee07}
+N.~Beerenwinkel, L.~Pachter, and B.~Sturmfels,
+\emph{Epistasis and shapes of fitness landscapes},
+Statist.\ Sinica \textbf{17} (2007), no.~4, 1317--1342.
+
+\bibitem[Ber82]{Ber82}
+R.~L.~Berger,
+\emph{Multiparameter hypothesis testing and acceptance sampling},
+Technometrics \textbf{24} (1982), no.~4, 295--300.
+
+\bibitem[Bri26]{Bri26}
+G.~Brixi, M.~G.~Durrant, J.~Ku, M.~Naghipourfar, M.~Poli, et al.,
+\emph{Genome modelling and design across all domains of life with Evo~2},
+Nature \textbf{652} (2026), 1349--1361.
+\url{https://doi.org/10.1038/s41586-026-10176-5}
+
+\bibitem[Bro23]{Bro23}
+D.~H.~Brookes, J.~Otwinowski, and S.~Sinai,
+\emph{Contrastive losses as generalized models of global epistasis},
+preprint, 2023.
+\url{https://arxiv.org/abs/2305.03136}
+
+\bibitem[Bud23]{Bud23}
+K.~Buda, C.~M.~Miton, and N.~Tokuriki,
+\emph{Pervasive epistasis exposes intramolecular networks in adaptive enzyme evolution},
+Nature Commun.\ \textbf{14} (2023), 8508.
+
+\bibitem[Car25]{Car25}
+M.~O.~Carlson, B.~L.~Andrews, and Y.~B.~Simons,
+\emph{Distinguishing direct interactions from global epistasis using rank statistics},
+Proc.\ Natl.\ Acad.\ Sci.\ USA \textbf{122} (2025), no.~39, e2509444122.
+\url{https://doi.org/10.1073/pnas.2509444122}
+
+\bibitem[Cro20]{Cro20}
+K.~Crona,
+\emph{Rank orders and signed interactions in evolutionary biology},
+eLife \textbf{9} (2020), e51004.
+
+\bibitem[Cro17]{Cro17}
+K.~Crona, A.~Gavryushkin, D.~Greene, and N.~Beerenwinkel,
+\emph{Inferring genetic interactions from comparative fitness data},
+eLife \textbf{6} (2017), e28629.
+
+\bibitem[Das18]{Das18}
+P.~Dasmeh and A.~W.~R.~Serohijos,
+\emph{Estimating the contribution of folding stability to nonspecific epistasis in protein evolution},
+Proteins \textbf{86} (2018), no.~12, 1242--1250.
+\url{https://doi.org/10.1002/prot.25588}
+
+\bibitem[Dau22]{Dau22}
+J.~Dauparas, I.~Anishchenko, N.~Bennett, H.~Bai, R.~J.~Ragotte, et al.,
+\emph{Robust deep learning--based protein sequence design using ProteinMPNN},
+Science \textbf{378} (2022), no.~6615, 49--56.
+\url{https://doi.org/10.1126/science.add2187}
+
+\bibitem[Dup24]{Dup24}
+T.~Dupic, A.~M.~Phillips, and M.~M.~Desai,
+\emph{Protein sequence landscapes are not so simple: on reference-free versus reference-based inference},
+preprint, bioRxiv, 2024.
+\url{https://doi.org/10.1101/2024.01.29.577800}
+
+\bibitem[Faf07]{Faf07}
+M.~Fafchamps and F.~Gubert,
+\emph{The formation of risk sharing networks},
+J.\ Dev.\ Econ.\ \textbf{83} (2007), no.~2, 326--350.
+
+\bibitem[Fau24]{Fau24}
+A.~J.~Faure and B.~Lehner,
+\emph{MoCHI: neural networks to fit interpretable models and quantify energies, energetic couplings, epistasis, and allostery from deep mutational scanning data},
+Genome Biol.\ \textbf{25} (2024), 303.
+
+\bibitem[Fau22]{Fau22}
+A.~J.~Faure, J.~Domingo, J.~M.~Schmiedel, C.~Hidalgo-Carcedo, G.~Diss, and B.~Lehner,
+\emph{Mapping the energetic and allosteric landscapes of protein binding domains},
+Nature \textbf{604} (2022), 175--183.
+
+\bibitem[Fau20]{Fau20}
+A.~J.~Faure, J.~M.~Schmiedel, P.~Baeza-Centurion, and B.~Lehner,
+\emph{DiMSum: an error model and pipeline for analyzing deep mutational scanning data and diagnosing common experimental pathologies},
+Genome Biol.\ \textbf{21} (2020), 207.
+\url{https://doi.org/10.1186/s13059-020-02091-3}
+
+\bibitem[Fis70]{Fis70}
+P.~C.~Fishburn,
+\emph{Utility Theory for Decision Making},
+Wiley, New York, 1970.
+
+\bibitem[Gal94]{Gal94}
+T.~Gallagher, P.~Alexander, P.~Bryan, and G.~L.~Gilliland,
+\emph{Two crystal structures of the B1 immunoglobulin-binding domain of streptococcal protein~G and comparison with NMR},
+Biochemistry \textbf{33} (1994), no.~15, 4721--4729.
+
+\bibitem[Gui13]{Gui13}
+G.~Guillot and F.~Rousset,
+\emph{Dismantling the Mantel tests},
+Methods Ecol.\ Evol.\ \textbf{4} (2013), no.~4, 336--344.
+
+\bibitem[Kra59]{Kra59}
+C.~H.~Kraft, J.~W.~Pratt, and A.~Seidenberg,
+\emph{Intuitive probability on finite sets},
+Ann.\ Math.\ Statist.\ \textbf{30} (1959), no.~2, 408--419.
+
+\bibitem[Kra71]{Kra71}
+D.~H.~Krantz, R.~D.~Luce, P.~Suppes, and A.~Tversky,
+\emph{Foundations of Measurement, Vol.~I},
+Academic Press, New York, 1971.
+
+\bibitem[Lin23]{Lin23}
+Z.~Lin, H.~Akin, R.~Rao, B.~Hie, Z.~Zhu, et al.,
+\emph{Evolutionary-scale prediction of atomic-level protein structure with a language model},
+Science \textbf{379} (2023), no.~6637, 1123--1130.
+\url{https://doi.org/10.1126/science.ade2574}
+
+\bibitem[Ols14]{Ols14}
+C.~A.~Olson, N.~C.~Wu, and R.~Sun,
+\emph{A comprehensive biophysical description of pairwise epistasis throughout an entire protein domain},
+Curr.\ Biol.\ \textbf{24} (2014), no.~22, 2643--2651.
+
+\bibitem[Otw18]{Otw18}
+J.~Otwinowski, D.~M.~McCandlish, and J.~B.~Plotkin,
+\emph{Inferring the shape of global epistasis},
+Proc.\ Natl.\ Acad.\ Sci.\ USA \textbf{115} (2018), no.~32, E7550--E7558.
+
+\bibitem[Par24]{Par24}
+Y.~Park, B.~P.~H.~Metzger, and J.~W.~Thornton,
+\emph{The simplicity of protein sequence-function relationships},
+Nature Commun.\ \textbf{15} (2024), 7953.
+
+\bibitem[Pas25]{Pas25}
+S.~Passaro, G.~Corso, J.~Wohlwend, M.~Reveiz, S.~Thaler, et al.,
+\emph{Boltz-2: towards accurate and efficient binding affinity prediction},
+preprint, bioRxiv, 2025.
+\url{https://doi.org/10.1101/2025.06.14.659707}
+
+\bibitem[Poe16]{Poe16}
+F.~J.~Poelwijk, V.~Krishna, and R.~Ranganathan,
+\emph{The context-dependence of mutations: a linkage of formalisms},
+PLoS Comput.\ Biol.\ \textbf{12} (2016), no.~6, e1004771.
+
+\bibitem[Poe19]{Poe19}
+F.~J.~Poelwijk, M.~Socolich, and R.~Ranganathan,
+\emph{Learning the pattern of epistasis linking genotype and phenotype in a protein},
+Nature Commun.\ \textbf{10} (2019), 4213.
+
+\bibitem[Sai17]{Sai17}
+Z.~R.~Sailer and M.~J.~Harms,
+\emph{Detecting high-order epistasis in nonlinear genotype-phenotype maps},
+Genetics \textbf{205} (2017), no.~3, 1079--1088.
+
+\bibitem[Sau95]{Sau95}
+A.~E.~Sauer-Eriksson, G.~J.~Kleywegt, M.~Uhl\'en, and T.~A.~Jones,
+\emph{Crystal structure of the C2 fragment of streptococcal protein~G in complex with the Fc domain of human IgG},
+Structure \textbf{3} (1995), no.~3, 265--278.
+
+\bibitem[Sco64]{Sco64}
+D.~Scott,
+\emph{Measurement structures and linear inequalities},
+J.\ Math.\ Psychol.\ \textbf{1} (1964), no.~2, 233--247.
+
+\bibitem[Set25]{Set25}
+P.~Sethi and J.~Zhou,
+\emph{An interpretable neural network unveils higher-order epistasis in large protein sequence-function relationships},
+eLife \textbf{14} (2025), RP108005.
+\url{https://doi.org/10.7554/eLife.108005}
+
+\bibitem[Sto13]{Sto13}
+Q.~F.~Stout,
+\emph{Isotonic regression via partitioning},
+Algorithmica \textbf{66} (2013), no.~1, 93--112.
+
+\bibitem[Tar22]{Tar22}
+A.~Tareen, M.~Kooshkbaghi, A.~Posfai, W.~T.~Ireland, D.~M.~McCandlish, and J.~B.~Kinney,
+\emph{MAVE-NN: learning genotype-phenotype maps from multiplex assays of variant effect},
+Genome Biol.\ \textbf{23} (2022), 98.
+
+\bibitem[Tsu23]{Tsu23}
+K.~Tsuboyama, J.~Dauparas, J.~Chen, E.~Laine, Y.~Mohseni Behbahani, et al.,
+\emph{Mega-scale experimental analysis of protein folding stability in biology and design},
+Nature \textbf{620} (2023), 434--444.
+
+\bibitem[Ubh74]{Ubh74}
+V.~A.~Ubhaya,
+\emph{Isotone optimization, I},
+J.\ Approx.\ Theory \textbf{12} (1974), no.~2, 146--159.
+
+\bibitem[Wak91]{Wak91}
+P.~P.~Wakker,
+\emph{Additive representations on rank-ordered sets. I. The algebraic approach},
+J.\ Math.\ Psychol.\ \textbf{35} (1991), no.~4, 501--531.
+
+\bibitem[Wei13]{Wei13}
+D.~M.~Weinreich, Y.~Lan, C.~S.~Wylie, and R.~B.~Heckendorn,
+\emph{Should evolutionary geneticists worry about higher-order epistasis?},
+Curr.\ Opin.\ Genet.\ Dev.\ \textbf{23} (2013), no.~6, 700--707.
+
+\bibitem[Wu16]{Wu16}
+N.~C.~Wu, L.~Dai, C.~A.~Olson, J.~O.~Lloyd-Smith, and R.~Sun,
+\emph{Adaptation in protein fitness landscapes is facilitated by indirect paths},
+eLife \textbf{5} (2016), e16965.
+
+\bibitem[Zho20]{Zho20}
+J.~Zhou and D.~M.~McCandlish,
+\emph{Minimum epistasis interpolation for sequence-function relationships},
+Nature Commun.\ \textbf{11} (2020), 1782.
+
+\end{thebibliography}
+\endgroup
+
+\end{document}
