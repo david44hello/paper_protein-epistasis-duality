@@ -1,0 +1,13 @@
+paper_label	lean_decl	status	notes
+Theorem 1(1)	EpistasisDuality.theorem_1_1_minimax_duality	PROVED (compared)	Exact weighted-minimax duality, strict-monotonicity infimum, unconditional attainment of both optima (finite nonempty Omega, 1 in V, sigma > 0)
+Theorem 1(2)	EpistasisDuality.theorem_1_2_integer_d_sparsity	PROVED (compared)	Rational basis of every H_{<=k}(Omega) and, for V containing 1 with rational basis and lambda_V^* > 0, integer-weighted distinct-edge d-sparse attaining cycle
+Theorem 1B(1)	EpistasisDuality.theorem_1B_1_primal_collapse	PROVED (compared)	Interval-order primal LP collapse with <= 3|Omega|-1 constraint count bound (sigma > 0, lam >= 0; runtime complexity not formalized)
+Theorem 1B(2)	EpistasisDuality.theorem_1B_2_dual_fifo_extraction	PROVED (compared)	Dual flow balance IFF and existence of rational balanced cycle in E_lam with <= |supp(alpha)|+|supp(beta)|-1 <= 2|Omega|-1 edges (greedy FIFO in proof)
+Theorem 2(1)	EpistasisDuality.theorem_2_1_parity_bottleneck	PROVED (compared)	Parity bottleneck matching on {0,1}^{k+1} (k >= 1) for arbitrary sigma > 0 with outer maxima attained
+Theorem 2(2)	EpistasisDuality.theorem_2_2_unweighted_tie_iff	PROVED (compared)	Unweighted sorted order-statistic distortion formula and exact tie IFF law on {0,1}^{k+1} (k >= 1)
+Theorem 3(1)	EpistasisDuality.theorem_3_1_binary_L3	PROVED (compared)	Binary L=3 witness with delta_1*=1, explicit certifying cycle {(100->001),(011->110)}, and converse from 2-site concordance
+Theorem 3(2)	EpistasisDuality.theorem_3_2_separation	PROVED (compared)	3x3 DMS matrix and 3-edge cycle, {0,1}^4 witness and 2-edge cycle, {0,1}^5 existence of 5-site concordant non-additive function, and {0,1}^3 order attribution
+Theorem 3(3)	EpistasisDuality.theorem_3_3_B2_basis	PROVED (compared)	Double-mutant ball B_2 basis {chi_{ij;ab} : i<j, a!=x0(i), b!=x0(j)}, dimension formula, cross-pair 4-cycles, subset restriction inheritance
+Theorem 4(1)	EpistasisDuality.theorem_4_1_gaussian_validity	PROVED (compared)	Exact finite-sample intersection-union Gaussian validity and Bonferroni bound for fixed cycles with u_r != v_r (sigma > 0)
+Theorem 4(2)	EpistasisDuality.theorem_4_2_minimax_rate	PROVED (compared)	Matching upper/lower testing rate bounds c_lo, C_hi * sigma * sqrt(log(M+1)) over measurable regions on M >= 1 binary (k+1)-cubes
+Theorem 5	EpistasisDuality.theorem_5_monotone_calibration	PROVED (compared)	Fixed-score monotone-calibration lower bounds (violated cycle with positive margin and min sFM diff <= 0; global bound when delta_k*(sFM)=0)

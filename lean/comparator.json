@@ -1,0 +1,25 @@
+{
+  "challenge_module": "RegistryChallenge",
+  "solution_module": "RegistrySolution",
+  "definition_names": [],
+  "theorem_names": [
+    "EpistasisDuality.theorem_1_1_minimax_duality",
+    "EpistasisDuality.theorem_1_2_integer_d_sparsity",
+    "EpistasisDuality.theorem_1B_1_primal_collapse",
+    "EpistasisDuality.theorem_1B_2_dual_fifo_extraction",
+    "EpistasisDuality.theorem_2_1_parity_bottleneck",
+    "EpistasisDuality.theorem_2_2_unweighted_tie_iff",
+    "EpistasisDuality.theorem_3_1_binary_L3",
+    "EpistasisDuality.theorem_3_2_separation",
+    "EpistasisDuality.theorem_3_3_B2_basis",
+    "EpistasisDuality.theorem_4_1_gaussian_validity",
+    "EpistasisDuality.theorem_4_2_minimax_rate",
+    "EpistasisDuality.theorem_5_monotone_calibration"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "enable_nanoda": true
+}

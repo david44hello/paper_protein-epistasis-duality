@@ -1,0 +1,33 @@
+# Reading Guide — `EpistasisDuality` Lean 4 Formalization
+
+Theorem numbers refer to version 1 of *Real Proteins Defy Every Single-Score Curve, and Foundation Models Flatten Three-Way Interactions*.
+
+The comments above the compared theorems summarize the main mathematical hypotheses. All other comments of the library, also those at the head of a file, are short descriptions. They do not always repeat each hypothesis or typeclass assumption. What is proved is the Lean statement below the comment.
+
+## File Layout
+
+- `EpistasisDuality/Defs/Core.lean`: All 39 shared definitions referenced by the 12 theorem statements (`coordSubspace`, `orderLeSubspace`, `orthogonalComplement`, `HasRationalBasis`, `maxNormErr`, `achievableResiduals`, `achievableStrictResiduals`, `lambdaStar`, `lambdaStarStrict`, `BalancedCycle`, `cycleMargin`, `dualCycleSup`, `edgeSet`, `predIdx`, `PrimalCollapseFeasible`, `DualFlowFeasible`, `BinaryCube`, `hammingWeight`, `EvenCube`, `OddCube`, `deltaStar`, `matchingForwardMargin`, `matchingBackwardMargin`, `parityBottleneckRHS`, `IsEvenOrderStats`, `IsOddOrderStats`, `patchAt`, `BackgroundConcordant`, `witnessThm3_1`, `witnessDMS3x3`, `witnessHypercube4`, `hammingDist`, `doubleMutantBall`, `singleMut`, `doubleMut`, `b2CycleBasisVec`, `gaussianProductMeasure`, `zScott`, `DisjointCubesNull`). All 39 definitions appear verbatim in `RegistryChallenge.lean`.
+- `EpistasisDuality/Paper/Statements.lean`: All 12 theorem declarations covering Theorems 1, 1B, 2, 3, 4, and 5; all 12 declarations appear verbatim in `RegistryChallenge.lean`.
+- `EpistasisDuality/Proofs/Farkas.lean`: Conical Carathéodory reduction (`exists_linearIndependent_sub_conicSpan`), closedness of finitely generated cones (`isClosed_conicSpan`), Farkas's lemma (`farkas_lemma_eq`, `farkas_lemma_le_free`), and Gordan's alternative (`gordan_alternative`). Adapted from Philip Hierhager's `OptimizationDynamics` (`OptimizationDynamics/Convex/LinearProgramming.lean`, Apache-2.0).
+- `EpistasisDuality/Proofs/Theorem1.lean`: Proof of Theorem 1(1) (envelope sufficiency, Gordan duality, finite candidate set attainment, `arctan` strict-monotonicity smoothing), Theorem 1(2) (rational basis of `H_{≤ k}(Ω)`, Carathéodory `d`-sparsity via the `1 ∈ V` hyperplane relation, rationality via `ℚ`-linear left inverse, and denominator clearing), and Theorem 5 (direct corollary of Theorem 1(1)).
+- `EpistasisDuality/Proofs/Theorem1B.lean`: Proof of Theorem 1B(1) (sorted distinct upper endpoints, `≤ 3|Ω| - 1` LP collapse) and Theorem 1B(2) (Farkas duality between systems (2.2) and (2.3), plus inductive greedy FIFO transport extraction along sorted endpoints preserving rationality and achieving `≤ |supp(α)| + |supp(β)| - 1 ≤ 2|Ω| - 1` edges).
+- `EpistasisDuality/Proofs/Theorem2.lean`: Proof of Theorem 2(1) and Theorem 2(2). Uses direct single-bit flip orthogonality to characterize `H_{≤ k}({0, 1}^{k+1})⊥ = span {χ}`, a direct reachability-cut proof of Hall's marriage condition on transitive flows in `E_λ` (avoiding path decomposition and Birkhoff–von Neumann), and a pigeonhole monotone-rearrangement proof for the unweighted sorted order-statistic law.
+- `EpistasisDuality/Proofs/Theorem3.lean`: Proof of Theorem 3(1) (binary `L = 3` witness, explicit certifying cycle `{(100→001), (011→110)}`, and lexicographic-sort Hasse-order converse from 2-site concordance), Theorem 3(2) (`3 × 3` DMS matrix and explicit double-cancellation cycle, `{0, 1}^4` witness and explicit 2-edge cycle, explicit `{0, 1}^5` 32-value integer witness satisfying full `BackgroundConcordant 5`, and `{0, 1}^3` order attribution), and Theorem 3(3) (`B_2(x_0)` basis `χ_{ij;ab}`, dimension formula, cross-pair four-cycles, and subset inheritance).
+- `EpistasisDuality/Proofs/Theorem4.lean`: Proof of Theorem 4(1) (product Gaussian measure `Measure.pi`, exact standardized edge law, intersection-union validity and Bonferroni bound) and Theorem 4(2) (measurable parity-matching union-bound test over `DisjointCubesNull` for the upper bound, and exact product Gaussian likelihood-ratio `χ^2` mixture calculation at `μ = 0` with uniform MVT bound `((M + 1)^δ - 1) / M ≤ δ` for all `M ≥ 1` for the lower bound).
+- `RegistryChallenge.lean` / `RegistrySolution.lean` / `comparator.json`: Exact standalone Challenge and Solution modules for `lake comparator`.
+- `PrintAxioms.lean`: Prints `#check` and `#print axioms` for all 12 theorem declarations.
+- `scripts/check.sh`: Verifies `FROZEN_STATEMENTS_SHA256SUMS`, builds `EpistasisDuality` and `RegistrySolution`, runs `PrintAxioms.lean`, and checks that every printed axiom list uses only `[propext, Classical.choice, Quot.sound]`.
+
+## Alternate Proof Routes vs. Printed Paper
+
+- **Theorem 2(1):** Instead of decomposing the acyclic flow in `E_λ` into `E → O` paths and applying Birkhoff–von Neumann to the resulting doubly stochastic matrix, `Theorem2.lean` sums the flow balance over the forward reachability closure `R(S)` of any `S ⊆ E` under the transitive relation `E_λ`, proving Hall's marriage condition `|S| ≤ |N(S)|` directly and applying Mathlib's `Finset.all_card_le_biUnion_card_iff_exists_injective`.
+- **Theorem 3(2) (`L = 5`):** Rather than citing `[Kra59]` as an assumption, `Theorem3.lean` constructs an explicit 32-value integer landscape `witnessKPS5` on `{0, 1}^5` (`10 w(x) + δ(x)` with `w = (1, 2, 3, 4, 8)` and `|δ| ≤ 1`), verifies `BackgroundConcordant 5` via a kernel-checked 13-pair tie check, and exhibits a 4-edge unit-weight order-1 balanced cycle certifying `δ_1^* ≥ 1 > 0`.
+- **Theorem 4(2) (Lower bound):** Instead of splitting into `M = 1`, bounded `M ≥ 2`, and asymptotic `M → ∞`, `Theorem4.lean` computes the exact `χ^2` divergence `M^{-1}(exp(2^{k+1} Δ^2 / σ^2) - 1)` for all `M ≥ 1` simultaneously and applies the mean-value inequality `((M + 1)^δ - 1) / M ≤ δ` (`M ≥ 1`, `δ ∈ (0, 1)`). Because the lower bound assumes Type-I control only at `μ = 0`, it applies simultaneously to the paper's global null `H_{0,k}` and to the cube-by-cube null `DisjointCubesNull M k`.
+
+## Checks
+
+- **Lean 4 kernel (`v4.35.0`):** Checked every declaration in `EpistasisDuality`, `RegistrySolution`, and `PrintAxioms.lean`; all 12 theorem declarations depend only on `[propext, Classical.choice, Quot.sound]`.
+- **Comparator (`lake comparator --config comparator.json`):** Verified in standard and `--paranoid` modes that `RegistrySolution` proves all 12 statements of `RegistryChallenge` under the permitted axioms.
+- **Independent checker (`nanoda`):** Checked the exported proof terms for all 12 declarations via standalone `nanoda 0.4.32` as well as alongside Comparator.
+
+Copyright (C) Dave Goel 2026–now. Licensed under the Apache License, Version 2.0; see `LICENSE`.

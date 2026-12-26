@@ -1,0 +1,118 @@
+version: v0.4
+project:
+  name: >-
+    Real Proteins Defy Every Single-Score Curve, and Foundation Models Flatten Three-Way Interactions
+  description: >-
+    Lean 4 (v4.35.0) formalization of all six mathematical theorems (Theorems 1, 1B, 2, 3, 4, and
+    5, spanning twelve declarations in EpistasisDuality/Paper/Statements.lean) from Section 2 on
+    exact weighted-minimax duality for order-<= k monotone scalar-latent epistasis models—excluding
+    the running times and FIFO procedure of Theorem 1B, random independent cycle choice in Theorem
+    4(1), and randomized tests and a standalone Delta^* symbol in Theorem 4(2)—with all twelve
+    declarations compared verbatim via RegistryChallenge.lean and comparator.json. All twelve
+    declarations are proved directly from Mathlib4 using only Lean's three standard axioms, with
+    zero external theorem hypotheses and zero custom axioms: (1) Theorem 1(1) exact
+    weighted-minimax duality over non-decreasing links G_nd, equality with the infimum over
+    strictly increasing links G_si via arctan smoothing, and unconditional attainment of both
+    primal and dual optima for any finite nonempty Omega, subspace V containing 1, and sigma > 0;
+    (2) Theorem 1(2) rational basis of every H_{<= k}(Omega) and, for any finite nonempty Omega,
+    positive uncertainties sigma > 0, subspace V containing 1 with a rational basis, and
+    lambda_V^* > 0, attainment of the dual maximum by a distinct-edge V-balanced cycle with
+    strictly positive integer weights and support size <= dim V; (3) Theorem 1B(1) interval-order
+    LP collapse (<= 3|Omega|-1 constraints; runtime complexity not formalized); (4) Theorem 1B(2)
+    Farkas dual flow balance and existence of a balanced cycle in E_lambda with
+    <= |supp(alpha)|+|supp(beta)|-1 <= 2|Omega|-1 edges and rational weights whenever (alpha, beta)
+    is rational (constructed by greedy FIFO in the proof; algorithm and runtime not in the
+    statement); (5) Theorem 2(1) exact parity bottleneck matching duality on {0,1}^{k+1} (k >= 1)
+    for arbitrary heterogeneous sigma_x > 0 over all parity bijections E <-> O with both outer
+    maxima attained; (6) Theorem 2(2) unweighted (sigma = 1) sorted order-statistic distortion
+    formula and necessary-and-sufficient tie IFF law for both G_nd realizability and
+    inf_{g in G_si} = 0; (7) Theorem 3(1) binary L=3 edge-monotone witness with explicit cycle and
+    2-site concordance converse; (8) Theorem 3(2) 3x3 DMS matrix with explicit 3-edge cycle,
+    {0,1}^4 witness with explicit 2-edge cycle, {0,1}^5 full-concordance non-additivity existence,
+    and {0,1}^3 order attribution; (9) Theorem 3(3) B_2(x_0) cycle basis dimension, cross-pair
+    four-cycles, and subset inheritance; (10) Theorem 4(1) exact finite-sample Gaussian
+    intersection-union validity and Bonferroni bound for fixed cycles; (11) Theorem 4(2) upper and
+    lower testing rate bounds of order sigma * sqrt(log(M+1)) (matching up to (k, alpha,
+    beta)-dependent constants) over measurable rejection regions across M >= 1 disjoint binary
+    (k+1)-cubes; and (12) Theorem 5 fixed-score monotone-calibration lower bounds. Not formalized:
+    empirical mutational atlas analyses (Sections 3-4), foundation-model empirical audits (Section
+    5), Remarks 2.1-2.3, Appendix A empirical protein certificates, Theorem 1B runtime bounds and
+    explicit FIFO algorithm specification, random independent cycle selection in Theorem 4(1),
+    randomized tests and a standalone Delta^* symbol in Theorem 4(2), and Section 7.2 open
+    questions and conjecture.
+  authors: [Dave Goel]
+  license: Apache-2.0
+  responsible_maintainers: [Dave Goel]
+classification:
+  arxiv: [q-bio.BM, math.ST, math.CO, math.OC]
+  msc2020: [92D10, 92D15, 62G10, 90C05, 90C47, 05C70]
+sources:
+- title: >-
+    Real Proteins Defy Every Single-Score Curve, and Foundation Models Flatten Three-Way Interactions
+  authors: [Dave Goel]
+  id: "10.5281/zenodo.25225618"
+  type: paper
+  location: https://doi.org/10.5281/zenodo.25225618
+  relationship: formalizes
+  note: >-
+    Preprint, December 14, 2026 (version 1: doi:10.5281/zenodo.25225619). All six mathematical
+    theorems (Theorems 1, 1B, 2, 3, 4, and 5, twelve declarations) of Section 2 are proved in
+    EpistasisDuality and compared verbatim in RegistryChallenge.lean (excluding the runtime bounds
+    and FIFO procedure of Theorem 1B, random independent cycle choice in Theorem 4(1), and
+    randomized tests and standalone Delta^* symbol in Theorem 4(2)).
+- title: "OptimizationDynamics (LinearProgramming.lean)"
+  authors: [Philip Hierhager]
+  id: "OptimizationDynamics"
+  type: other
+  location: https://github.com/phierhager/OptimizationDynamics
+  relationship: adapts
+  note: >-
+    Apache-2.0 Lean 4 formalization of finite-cone closedness, conical Caratheodory reduction, and
+    Farkas's lemma adapted into EpistasisDuality/Proofs/Farkas.lean.
+related_formalizations:
+- id: "https://github.com/phierhager/OptimizationDynamics"
+  relationship: adapts
+  note: >-
+    Adapts finite-cone closedness, conical Caratheodory reduction, and Farkas's lemma (Apache-2.0)
+    into EpistasisDuality/Proofs/Farkas.lean.
+prover:
+  name: Lean
+  version: v4.35.0
+dependencies:
+- name: mathlib
+  version: v4.35.0
+artifacts:
+  lean_root: .
+  lean_toolchain: lean-toolchain
+  lakefile: lakefile.toml
+  lake_manifest: lake-manifest.json
+  challenge_module: RegistryChallenge
+  solution_module: RegistrySolution
+  comparator_config: comparator.json
+  verification_script: scripts/check.sh
+  readme: README.md
+  reading_guide: WHAT_TO_READ.md
+  claim_map: CLAIM_MAP.tsv
+  axiom_probe: PrintAxioms.lean
+  frozen_manifest: FROZEN_STATEMENTS_SHA256SUMS
+summary:
+  title: >-
+    Real Proteins Defy Every Single-Score Curve, and Foundation Models Flatten Three-Way Interactions
+  body: >-
+    Lean 4 formalization of all six mathematical theorems (Theorems 1, 1B, 2, 3, 4, and 5, twelve
+    declarations) of Section 2—exact weighted-minimax duality, integer-weighted d-sparse
+    certificates, interval-order LP collapse and rational cycle extraction, parity bottleneck
+    matching and the unweighted sorted order-statistic tie law, strict obstruction hierarchy and
+    B_2 cycle basis, exact finite-sample Gaussian validity and minimax testing rate bounds, and
+    fixed-score monotone-calibration bounds (excluding Theorem 1B running times and FIFO procedure,
+    random cycle selection in Theorem 4(1), and randomized tests and standalone Delta^* in Theorem
+    4(2))—all compared verbatim in RegistryChallenge.lean and comparator.json.
+automation:
+  methods:
+  - method: agent
+    models: [Claude, Gemini, ChatGPT]
+    tool_setup: "Written with the help of AI: Claude, Gemini and ChatGPT wrote the Lean files."
+review:
+  status: agent-reviewed
+  reviewers: [Claude]
+  notes: "Claude compared each Lean statement in this entry with the paper. Lean's kernel and lake comparator checked the proofs."

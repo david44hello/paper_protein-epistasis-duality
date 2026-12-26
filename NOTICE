@@ -1,0 +1,8 @@
+Real Proteins Defy Every Single-Score Curve, and Foundation Models Flatten Three-Way Interactions
+Copyright (C) Dave Goel 2026–now.
+
+The Lean 4 formalization in `lean/` is licensed under the Apache License, Version 2.0.
+`lean/EpistasisDuality/Proofs/Farkas.lean` adapts finite-cone closedness and Farkas's lemma
+from Philip Hierhager's `OptimizationDynamics` (Copyright (c) 2026 Philip Hierhager,
+licensed under the Apache License, Version 2.0).
+All other proofs depend solely on Mathlib4 (v4.35.0).
