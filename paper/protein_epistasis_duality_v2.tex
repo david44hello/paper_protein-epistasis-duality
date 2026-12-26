@@ -51,17 +51,29 @@
 
 \title[Real Proteins Defy Every Single-Score Curve]{Real Proteins Defy Every Single-Score Curve,\\and Foundation Models Flatten Three-Way Interactions}
 \author{Dave Goel}
-\dedicatory{\normalfont\footnotesize First version: December 14, 2026. This version: December 14, 2026.}
 \subjclass[2020]{Primary 92D10, 92D15, 62G10; Secondary 90C05, 90C47, 05C70}
 \keywords{global epistasis, higher-order epistasis, minimax duality, Scott cancellation, parity bottleneck matching, deep mutational scanning, protein foundation models}
 
 \begin{document}
 
-\begin{abstract}
-We prove an exact weighted-minimax duality theorem determining when any finite mutational dataset, with arbitrary missing variants and positive uncertainties, cannot be represented as any order-$\le k$ scalar latent function composed with any non-decreasing link. The smallest normalized worst-case residual equals the largest bottleneck separation of an order-$k$ balanced cycle and is attained by a sparse positive-integer-weighted certificate computable via linear programming and bipartite matching. On four experimental atlases, matched controls yield zero false positives, while real data certify $4{,}839$ nominal-Poisson three-way GB1 cubes ($Z \ge 6.90$), a coupled-swap cycle ($Z=43.00$), held-out replicate validation in $3/4$ assays ($Z=9.26$--$16.14$), long-range 3D contact enrichment in sign-epistasis-free GB1 pairs (adjusted odds ratio $4.25$), and $261/523$ folding matrices across $184$ domains. Three protein models (ProteinMPNN, ESM-2~650M/3B) flatten $99.5\%$--$100\%$ of the top $200$ cubes ($0/200$ preserved; $0/37$ disjoint, $p=2.60\times 10^{-4}$), and all nine scalar heads of ProteinMPNN, Boltz-2, and Evo~2~7B flatten the top $33.75\sigma$ GB1 triad.
-\end{abstract}
-
 \maketitle
+
+\begin{center}
+\vspace{-1.2\baselineskip}
+\footnotesize $\vphantom{1}$\href{https://doi.org/10.5281/zenodo.25225619}{December 14, 2026}\footnotemark[1] \textperiodcentered{} \href{https://mathpreprints.org/TNQMR.JQRMJ}{mathpreprints.org/TNQMR.JQRMJ}
+\end{center}
+\vspace{0.25\baselineskip}
+
+\begin{abstract}
+We prove an exact weighted-minimax duality theorem determining when any finite mutational dataset, with arbitrary missing variants and positive uncertainties, cannot be represented as any order-$\le k$ scalar latent function composed with any non-decreasing link. The smallest normalized worst-case residual equals the largest bottleneck separation of an order-$k$ balanced cycle and is attained by a sparse positive-integer-weighted certificate computable via linear programming and bipartite matching. On four experimental atlases, matched controls yield zero false positives, while real data certify $4{,}839$ nominal-Poisson three-way GB1 cubes ($Z \ge 6.90$), a coupled-swap cycle ($Z=43.00$), held-out replicate validation in $3/4$ assays ($Z=9.26$--$16.14$), long-range 3D contact enrichment in sign-epistasis-free GB1 pairs (adjusted odds ratio $4.25$), and $261/523$ folding matrices across $184$ domains. Three protein models (ProteinMPNN, ESM-2~650M/3B) flatten $99.5\%$--$100\%$ of the top $200$ cubes ($0/200$ preserved; $0/37$ disjoint, $p=2.60\times 10^{-4}$), and all nine scalar heads of ProteinMPNN, Boltz-2, and Evo~2~7B flatten the top $33.75\sigma$ GB1 triad.\footnotemark[2]
+\end{abstract}
+\footnotetext[1]{\raggedright Public chronology (UTC; \href{https://mathpreprints.org/TNQMR.JQRMJ}{mathpreprints.org/TNQMR.JQRMJ} and \href{https://github.com/david44hello/paper_protein-epistasis-duality/tree/main/timestamps}{timestamp proofs}):
+\begin{itemize}[leftmargin=1.05em,topsep=0.5pt,itemsep=0.2pt,parsep=0pt]\raggedright
+\item \textbf{2026-12-15, 06:37 UTC} --- v1: \href{https://doi.org/10.5281/zenodo.25225619}{doi:10.5281/zenodo.25225619} (latest \href{https://doi.org/10.5281/zenodo.25225618}{25225618}) $\cdot$ \href{https://github.com/david44hello/paper_protein-epistasis-duality}{GitHub} $\cdot$ \href{https://hexagonmath.org/2612.02271}{Hexagon 2612.02271}
+\item \textbf{2026-12-26, 02:10 UTC} --- v2: \href{https://doi.org/10.5281/zenodo.25644949}{doi:10.5281/zenodo.25644949} $\cdot$ \href{https://github.com/david44hello/paper_protein-epistasis-duality/tree/v2}{GitHub v2}
+\end{itemize}}
+\footnotetext[2]{\raggedright\urlstyle{same}\mathchardef\UrlBigBreakPenalty=10000 Lean~4 source: \url{https://github.com/david44hello/paper_protein-epistasis-duality/tree/main/lean}}
+\setcounter{footnote}{2}
 
 \section{Introduction and Scientific Context}\label{sec:intro}
 

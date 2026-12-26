@@ -1,11 +1,6 @@
 Dual-Scope Repository License
 
-1. Manuscript (`fig1_prior_vs_this_paper.pdf` and
-   `fig2_gb1_overdispersion_and_cert.pdf` and
-   `fig3_multi_atlas_validation.pdf` and
-   `fig4_foundation_model_audit.pdf` and
-   `goel_protein_epistasis_duality_v1.05.tex` and
-   `goel_protein_epistasis_duality_v1.05_3884e01d.pdf`):
+1. Manuscript (`paper/`):
    Copyright (C) Dave Goel 2026–now. All rights reserved.
    The manuscript PDF and LaTeX source are provided for reading, review, and
    verification; all other rights are reserved.
