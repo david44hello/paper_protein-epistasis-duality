@@ -9,7 +9,7 @@
 \usepackage[colorlinks=true,urlcolor=blue,linkcolor=black,citecolor=black]{hyperref}
 
 \hypersetup{
-  pdftitle={Real Proteins Defy Every Single-Score Curve, and Foundation Models Flatten Three-Way Interactions},
+  pdftitle={Low-Order Global Epistasis Fails in Real Proteins, and Foundation Models Flatten Three-Way Interactions},
   pdfauthor={Dave Goel}
 }
 
@@ -49,7 +49,7 @@
 \newcommand{\Hle}[1]{\mathcal{H}_{\le #1}}
 \newcommand{\Prob}{\mathbb{P}}
 
-\title[Real Proteins Defy Every Single-Score Curve]{Real Proteins Defy Every Single-Score Curve,\\and Foundation Models Flatten Three-Way Interactions}
+\title[Low-Order Global Epistasis Fails in Real Proteins]{Low-Order Global Epistasis Fails in Real Proteins,\\and Foundation Models Flatten Three-Way Interactions}
 \author{Dave Goel}
 \subjclass[2020]{Primary 92D10, 92D15, 62G10; Secondary 90C05, 90C47, 05C70}
 \keywords{global epistasis, higher-order epistasis, minimax duality, Scott cancellation, parity bottleneck matching, deep mutational scanning, protein foundation models}
@@ -57,6 +57,7 @@
 \begin{document}
 
 \maketitle
+\thispagestyle{empty}
 
 \begin{center}
 \vspace{-1.2\baselineskip}
@@ -71,11 +72,12 @@ We prove an exact weighted-minimax duality theorem determining when any finite m
 \begin{itemize}[leftmargin=1.05em,topsep=0.5pt,itemsep=0.2pt,parsep=0pt]\raggedright
 \item \textbf{2026-12-15, 06:37 UTC} --- v1: \href{https://doi.org/10.5281/zenodo.25225619}{doi:10.5281/zenodo.25225619} (latest \href{https://doi.org/10.5281/zenodo.25225618}{25225618}) $\cdot$ \href{https://github.com/david44hello/paper_protein-epistasis-duality}{GitHub} $\cdot$ \href{https://hexagonmath.org/2612.02271}{Hexagon 2612.02271}
 \item \textbf{2026-12-26, 02:10 UTC} --- v2: \href{https://doi.org/10.5281/zenodo.25644949}{doi:10.5281/zenodo.25644949} $\cdot$ \href{https://github.com/david44hello/paper_protein-epistasis-duality/tree/v2}{GitHub v2}
+\item \textbf{2026-12-28, 01:20 UTC} --- v3: \href{https://doi.org/10.5281/zenodo.25701523}{doi:10.5281/zenodo.25701523} $\cdot$ \href{https://github.com/david44hello/paper_protein-epistasis-duality/tree/v3}{GitHub v3}
 \end{itemize}}
 \footnotetext[2]{\raggedright\urlstyle{same}\mathchardef\UrlBigBreakPenalty=10000 Lean~4 source: \url{https://github.com/david44hello/paper_protein-epistasis-duality/tree/main/lean}}
 \setcounter{footnote}{2}
 
-\section{Introduction and Scientific Context}\label{sec:intro}
+\section{Introduction}\label{sec:intro}
 
 \subsection{Global and Specific Epistasis}
 
@@ -102,9 +104,11 @@ Building on Scott's finite additive conjoint measurement theorem~\cite{Sco64,Kra
 \begin{enumerate}
   \item \emph{Weighted-minimax duality and integer certificates (Theorem~\ref{thm:duality}):} Let $\mathcal{V} \subseteq \R^\Omega$ be any subspace containing constants, such as $\Hle{k}(\Omega)$ on an arbitrary observed subset $\Omega \subseteq \prod_{i=1}^L \mathcal{A}_i$. The error-weighted $\ell_\infty$ residual over $\Gnd$ equals the infimum over $\Gsi$ and is attained by a positive-integer-weighted balanced cycle supported on at most $\dim\mathcal{V}$ edges.
   \item \emph{Interval-order LP collapse and FIFO extraction (Theorem~\ref{thm:lp}):} Sorting endpoints in $O(|\Omega|\log|\Omega|)$ time reduces the $O(|\Omega|^2)$ ordering inequalities to at most $3|\Omega|-1$ linear constraints. From any dual solution, FIFO matching extracts a rational balanced cycle in $O(|\Omega|)$ steps; on GB1, this finds the coupled-swap cycle $\mathcal{C}_2^*$ that subcube scans miss.
-  \item \emph{Parity bottleneck matching and ties on $\{0,1\}^{k+1}$ (Theorem~\ref{thm:parity}):} Bipartite bottleneck matching extends the qualitative parity test of Crona et al.~\cite{Cro17} to exact $\ell_\infty$ distortion and heterogeneous uncertainties $\sigma_x > 0$. It also yields a sharp necessary-and-sufficient tie law given by strict rankwise quantile dominance.
+  \item \emph{Weighted parity bottleneck matching and quantitative distortion on $\{0,1\}^{k+1}$ (Theorem~\ref{thm:parity}):} Bipartite parity bottleneck matching across thresholds extends the qualitative parity criterion of Crona et al.~\cite{Cro17} to an exact $\ell_\infty$ distortion identity under heterogeneous uncertainties $\sigma_x > 0$, a closed-form sorted-quantile formula for unweighted distortion, and equality of the non-decreasing minimum and strictly increasing infimum even with ties.
   \item \emph{Hierarchy, detection rate, and calibration bounds (Theorems~\ref{thm:hierarchy}--\ref{thm:fm}):} Single-site rank concordance is strictly weaker than sign-epistasis-free double cancellation and $B_2$ cross-pair cycles. Fixed cycles admit exact finite-sample Gaussian composite-null validity with minimax separation $\Delta^* \asymp_k \sigma\sqrt{\log(M+1)}$, and fixed predictors obey a monotone-calibration lower bound.
 \end{enumerate}
+
+After the posting of the initial version, we learned that Lienkaemper, Lamberti, Drain, Beerenwinkel, and Gavryushkin~\cite{Lie18} also proved the fixed-threshold matching criterion underlying Theorem~\ref{thm:parity}, including partial orders and ties. Our proof was found independently. Beyond that fixed-threshold test, this paper computes exact error-weighted distortions across incomplete multi-allelic libraries, proves statistical detection and model-calibration bounds, and audits four protein atlases and five foundation models. For a fixed partial fitness order $\mathcal{P}$ and a single pre-specified zero-sum integer contrast $f$, Lienkaemper et al.~\cite[Theorems~2 and~3]{Lie18} characterize when $\mathcal{P}$ forces a definite sign for $f$ by the existence of a perfect matching in an auxiliary bipartite graph, decidable via reachability construction and the Hopcroft--Karp algorithm in time cubic in the sum of positive coefficients of $f$. Applied to the parity contrast on $\{0,1\}^{k+1}$ and the threshold interval orders of Section~\ref{sec:theory} (including the weak order under ties), their Theorem~2 gives the qualitative fixed-threshold test inside Theorem~\ref{thm:parity}. Beyond this single-contrast criterion, the present paper establishes exact weighted-$\ell_\infty$ minimax duality and closed-form unweighted distortion with $\min_{\Gnd} = \inf_{\Gsi}$ (Theorem~\ref{thm:parity}), and generalizes simultaneously to all balanced cycles of arbitrary subspaces $\mathcal{V} = \Hle{k}(\Omega)$ on incomplete multi-allelic datasets with $(\dim\mathcal{V})$-sparse integer certificates and $O(|\Omega|)$ interval-order LP/FIFO cycle extraction (Theorems~\ref{thm:duality} and~\ref{thm:lp}). It also develops the obstruction hierarchy, finite-sample Gaussian composite-null tests and minimax detection rates, and monotone-calibration lower bounds (Theorems~\ref{thm:hierarchy}--\ref{thm:fm}).
 
 \begin{table}[t]
 \centering
@@ -114,13 +118,13 @@ Building on Scott's finite additive conjoint measurement theorem~\cite{Sco64,Kra
 \setlength{\tabcolsep}{4.5pt}
 \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}p{3.1cm} >{\raggedright\arraybackslash}p{3.5cm} >{\raggedright\arraybackslash}X}
 \toprule
-\textbf{Method class} & \textbf{Prior parametric / neural links}~\cite{Otw18,Tar22,Fau24} & \textbf{Prior nonparametric rank tests}~\cite{Cro17,Car25} & \textbf{This paper (Theorems~\ref{thm:duality}--\ref{thm:fm})} \\
+\textbf{Method class} & \textbf{Prior parametric / neural links}~\cite{Otw18,Tar22,Fau24} & \textbf{Prior nonparametric rank tests}~\cite{Cro17,Lie18,Car25} & \textbf{This paper (Theorems~\ref{thm:duality}--\ref{thm:fm})} \\
 \midrule
 Link-function scope & Restricted family (sigmoid, I-spline, NN) & All monotone links (qualitative / $m=1$) & \textbf{All} $g \in \Gnd$ and $\inf_{g \in \Gsi}$ (exact $\ell_\infty$ minimax) \\
-Missing data \& arbitrary ties & Handled via $\ell_2$ / MLE fit & Distinct values on full cubes~\cite{Cro17}; $m=1$~\cite{Car25} & Arbitrary incomplete $\Omega \subseteq \mathcal{A}^L$ and exact tie IFF law \\
-Heterogeneous $\sigma_x > 0$ & Weighted likelihood & No exact $\sigma$-weighted minimax duality & Exact bipartite bottleneck matching \& $Z_{\mathrm{Scott}}$ \\
-Sign-epistasis-free $3\times 3$ & Vulnerable to link shape & Blind under single-site concordance & Certified ($261/523$ matrices; Olson 3D $\mathrm{OR}=5.16$) \\
-Order-$2$ global cycles & Parametric residuals only & Axis-aligned cubes only (no $O(|\Omega|)$ dual) & $\le 3|\Omega|-1$ LP + $O(|\Omega|)$ FIFO ($\mathcal{C}_2^*$, $Z=43.0$) \\
+Missing data \& arbitrary ties & Handled via $\ell_2$ / MLE fit & Partial orders \& ties for one contrast~\cite{Lie18}; distinct values~\cite{Cro17}; $m=1$~\cite{Car25} & Arbitrary incomplete $\Omega \subseteq \mathcal{A}^L$ and quantitative tie distortion \\
+Heterogeneous $\sigma_x > 0$ & Weighted likelihood & Qualitative partial orders only~\cite{Lie18}; no exact $\sigma$-weighted minimax duality & Exact bipartite bottleneck matching \& $Z_{\mathrm{Scott}}$ \\
+Sign-epistasis-free $3\times 3$ & Vulnerable to link shape & Blind under single-site concordance~\cite{Car25}; single pre-specified $f$ only~\cite{Cro17,Lie18} & Certified ($261/523$ matrices; Olson 3D $\mathrm{OR}=5.16$) \\
+Order-$2$ global cycles & Parametric residuals only & Single pre-specified contrast $f$ only (no global $\Hle{2}^\perp$ LP/FIFO dual) & $\le 3|\Omega|-1$ LP + $O(|\Omega|)$ FIFO ($\mathcal{C}_2^*$, $Z=43.0$) \\
 Foundation-model audit & Correlation / RMSE only & No calibration impossibility theorem & Theorem~\ref{thm:fm} bound ($0/200$ for $3$ models; $9/9$ heads on Cube~\#1A) \\
 \bottomrule
 \end{tabularx}
@@ -216,9 +220,9 @@ Suppose $\phi(v) > \phi(u)$ on $E_\lambda$. Rescale $\phi$ so $\phi(v) - \phi(u)
 For~(2), Farkas's Lemma applied to~\eqref{eq:lp-primal} gives~\eqref{eq:lp-dual}, and summing the flow balance over $j = 1,\dots,m$ yields $\sum_u \alpha_u = \sum_v \beta_v = 1$. Sweep $j = 1,\dots,m$, matching supply $\alpha_u$ ($j(u) \le j$) greedily against demand $\beta_v$ ($p(v) = j$). Every matched pair $(u_r, v_r, w_r)$ satisfies $j(u_r) \le p(v_r)$, so $(u_r, v_r) \in E_\lambda$. Each step zeros out at least one supply or demand entry, and the last step clears both since total supply matches total demand, giving $R \le |\operatorname{supp}(\alpha)| + |\operatorname{supp}(\beta)| - 1$. Only minima and subtractions occur, so rational dual solutions stay rational.
 \end{proof}
 
-\subsection{\texorpdfstring{Theorem~\ref{thm:parity}: Weighted Parity Bottleneck Matching and Exact Tie-Handling on $\{0,1\}^{k+1}$}{Theorem 2: Weighted Parity Bottleneck Matching and Exact Tie-Handling on \{0,1\}\^{}(k+1)}}
+\subsection{\texorpdfstring{Theorem~\ref{thm:parity}: Weighted Parity Bottleneck Matching and Quantitative Distortion on $\{0,1\}^{k+1}$}{Theorem 2: Weighted Parity Bottleneck Matching and Quantitative Distortion on \{0,1\}\^{}(k+1)}}
 
-For distinct phenotypes on $\{0,1\}^{k+1}$, Crona et al.~\cite[Theorem~3]{Cro17} showed that the rank order forces a nonzero top-order parity interaction sign if and only if its even/odd parity pattern forms a Dyck word (strict rankwise dominance). Theorem~\ref{thm:parity} lifts that criterion to exact $\ell_\infty$ distortion, arbitrary ties, and heterogeneous uncertainties $\sigma_x > 0$.
+For distinct phenotypes on $\{0,1\}^{k+1}$, Crona et al.~\cite[Theorem~3]{Cro17} showed that the rank order forces a nonzero top-order parity interaction sign if and only if its even/odd parity pattern forms a Dyck word. For arbitrary partial fitness orders (including ties), Lienkaemper et al.~\cite[Theorems~2 and~3]{Lie18} characterized when a given partial order implies a definite sign for a fixed zero-sum integer contrast $f$ via the existence of a perfect matching in an auxiliary bipartite graph, decidable in time cubic in the sum of positive coefficients of $f$ (via bipartite reachability construction and the Hopcroft--Karp algorithm). Applied to the top-order parity contrast $\chi = \sum_{v \in \Odd}\mathbf{e}_v - \sum_{u \in \E}\mathbf{e}_u$ and the fixed-threshold interval order $E_\lambda$ (in particular the weak order $E_0$ under ties), their Theorem~2 gives the fixed-threshold matching criterion underlying Theorem~\ref{thm:parity} below. What Theorem~\ref{thm:parity} adds is the quantitative minimax evaluation across thresholds: an exact error-weighted $\ell_\infty$ bottleneck identity for $\lambda_k^*(y, \sigma)$ under arbitrary heterogeneous uncertainties $\sigma_x > 0$, a closed-form sorted-quantile formula for the unweighted distortion $\delta_k^*(y)$, and the equality $\min_{\Gnd} = \inf_{\Gsi}$ even in the presence of ties.
 
 \begin{theorem}[Parity Bottleneck Matching and Strict Rankwise Quantile Dominance]\label{thm:parity}
 On any $(k+1)$-site binary subcube $\Omega = \{0,1\}^{k+1}$ ($k \ge 1$), split $\Omega$ by Hamming parity into the $N := 2^k$ even-parity genotypes $\E$ and $N$ odd-parity genotypes $\Odd$. Let $\mathcal{S}(\E, \Odd)$ be the set of all $N!$ bijections $\pi: \E \to \Odd$.
@@ -469,7 +473,7 @@ Using the $12$-canonical-cycle count from Section~\ref{sec:olson}, we calibrate 
 
 Across the $523$ experimental pairs in $184$ natural domains (Figure~\ref{fig:multi-atlas}c), $520/523$ ($99.4\%$, $\max Z = 96.68$) pass $2\times 2$ sign epistasis at $Z \ge 6.12$. For sign-epistasis-free $3\times 3$ double cancellation, $408/523$ ($78.0\%$) pass $Z \ge 4.0$, $355/523$ ($67.9\%$) pass $Z \ge 5.0$, and $271/523$ ($51.8\%$, median selected-cycle lower bound $0.188\,\text{kcal/mol}$) pass observed-cell $Z \ge 6.68$. At the strict pre-filter cutoff $Z \ge 6.83$, $261/523$ pairs ($49.9\%$) remain certified. Leading examples are \texttt{6XQC} I23:L50 ($Z = 37.19$, $359$ cells, lower bound $0.298\,\text{kcal/mol}$), \texttt{2M0X} V5:I69 ($Z = 26.55$, $259$ cells, $0.311\,\text{kcal/mol}$), and \texttt{2JTV} Q28:T50 ($Z = 20.17$, $399$ cells). Across these $261$ pairs, half the minimum gap along the top-$Z$ double-cancellation cycle (a selected-cycle lower bound on $\delta_1^*$) has median $0.189\,\text{kcal/mol}$ (IQR $[0.157, 0.236]\,\text{kcal/mol}$), reaching $0.492\,\text{kcal/mol}$ on \texttt{4HCK} W35:Y48.
 
-\section{Auditing Five Frontier Foundation Models Against Irreducible Three-Way Obstructions}\label{sec:fm}
+\section[Auditing Five Frontier Foundation Models Against Irreducible Three-Way Obstructions]{Auditing Five Frontier Foundation Models\protect\\*Against Irreducible Three-Way Obstructions}\label{sec:fm}
 
 \subsection{Audit Across the Top 200 Certified GB1 Three-Cubes and 50 Random Control Cubes}\label{sec:gpu-audit}
 
@@ -765,7 +769,7 @@ Four unit-weight edges (mutations on 55-aa Olson numbering relative to \texttt{Q
 \end{center}
 
 \section*{Acknowledgments}
-This work was done overwhelmingly by AI models, steered by the author, variously using Anthropic's Claude, OpenAI's ChatGPT and Google's Gemini. The author stands behind every result and claim in this paper and assumes full responsibility for its correctness.
+This work was done overwhelmingly by AI models, under author's supervision and steer, variously using Anthropic's Claude, OpenAI's ChatGPT and Google's Gemini. The author assumes full responsibility for the correctness of this manuscript.
 
 \begingroup\raggedright
 \begin{thebibliography}{Sau95}
@@ -881,6 +885,12 @@ Ann.\ Math.\ Statist.\ \textbf{30} (1959), no.~2, 408--419.
 D.~H.~Krantz, R.~D.~Luce, P.~Suppes, and A.~Tversky,
 \emph{Foundations of Measurement, Vol.~I},
 Academic Press, New York, 1971.
+
+\bibitem[Lie18]{Lie18}
+C.~Lienkaemper, L.~Lamberti, J.~Drain, N.~Beerenwinkel, and A.~Gavryushkin,
+\emph{The geometry of partial fitness orders and an efficient method for detecting genetic interactions},
+J.\ Math.\ Biol.\ \textbf{77} (2018), no.~4, 951--970.
+\url{https://doi.org/10.1007/s00285-018-1237-7}
 
 \bibitem[Lin23]{Lin23}
 Z.~Lin, H.~Akin, R.~Rao, B.~Hie, Z.~Zhu, et al.,
